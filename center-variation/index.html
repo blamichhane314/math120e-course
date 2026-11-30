@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mean, Median, Mode, Standard Deviation</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d0c0a}
+body.night{background:#0f131c}
+iframe{position:fixed;left:0;top:0;width:100vw;height:100vh;border:0;display:block;opacity:1;
+  transition:opacity .38s cubic-bezier(.65,0,.35,1)}
+iframe.out{opacity:0}
+</style>
+</head>
+<body>
+<iframe id="f" title="lesson"></iframe>
+<script>
+const PAGES = { mean: 'mean/index.html', median: 'median/index.html', mode: 'mode/index.html', sd: 'sd/index.html' };
+const f = document.getElementById('f');
+let theme = new URLSearchParams(location.search).get('theme') === 'night' ? 'night' : 'table';
+let cur = null, timer = 0;
+const keyOf = () => { const k = location.hash.slice(1); return PAGES[k] ? k : 'mean'; };
+function show(k) {
+  if (k === cur) return;
+  const first = cur === null; cur = k;
+  document.body.classList.toggle('night', theme === 'night');
+  // v: a new address each time, so the browser never shows a page from its cache after a rebuild (2026-11-30: the SD
+  // page came from the cache, without the slide added that day; the server sends no cache headers)
+  const url = PAGES[k] + '?v=' + Date.now() + (theme === 'night' ? '&theme=night' : '');
+  document.title = { mean: 'The Mean', median: 'The Median', mode: 'The Mode', sd: 'The Standard Deviation' }[k] + ' · Mean, Median, Mode, Standard Deviation';
+  if (first) { f.src = url; return; }
+  f.classList.add('out'); clearTimeout(timer);
+  timer = setTimeout(() => { f.src = url; }, 380);
+}
+f.addEventListener('load', () => { f.classList.remove('out'); try { f.contentWindow.focus(); } catch (e) {} });
+addEventListener('message', e => {
+  if (e.source !== f.contentWindow) return;
+  const d = e.data || {};
+  if (d.wpTheme === 'night' || d.wpTheme === 'table') { theme = d.wpTheme; document.body.classList.toggle('night', theme === 'night'); }
+  if (d.wpNav && PAGES[d.wpNav]) location.hash = d.wpNav;
+});
+addEventListener('hashchange', () => show(keyOf()));
+show(keyOf());
+</script>
+</body>
+</html>

@@ -1,0 +1,1176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shade the region</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../app.css?v=1207">
+<script src="../content.js?v=1207"></script>
+<script src="../app.js?v=1207"></script>
+<style>
+:root{
+  --page:#f5f6f6; --ink:#18222f; --ink2:rgba(24,34,47,.66); --ink3:rgba(24,34,47,.5); --hair:rgba(24,34,47,.12);
+  --graphite:#40454d; --ease:cubic-bezier(.65,0,.35,1);
+  --qf:32px; --lf:17px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--ink);font-family:Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{overflow-x:hidden}
+.katex{white-space:nowrap}
+#page{position:relative;width:100%;min-height:100vh;overflow:hidden}
+
+/* ---------- the table and the light ---------- */
+#table{position:absolute;left:0;top:0;width:100%;z-index:0;pointer-events:none;display:block}
+#light{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+#light .breath{position:absolute;inset:-12% -6% auto -6%;height:80%;
+  background:radial-gradient(60% 60% at 50% 0%, rgba(255,255,255,.62), rgba(255,255,255,0) 72%);
+  mix-blend-mode:soft-light;animation:breath 19s ease-in-out infinite alternate}
+#light .cloud{position:absolute;top:-30%;left:-70%;width:80%;height:160%;
+  background:radial-gradient(closest-side, rgba(64,76,94,.075), rgba(64,76,94,0));mix-blend-mode:multiply;
+  animation:cloud 72s linear infinite}
+@keyframes breath{0%{opacity:.45}100%{opacity:1}}
+@keyframes cloud{0%{transform:translateX(0)}100%{transform:translateX(260%)}}
+html.still #light .breath,html.still #light .cloud,html.still .refl{animation:none!important}
+@media (prefers-reduced-motion: reduce){ #light .breath,#light .cloud,.refl{animation:none!important} }
+
+/* ---------- the paper ---------- */
+#pshadow{position:absolute;z-index:1;pointer-events:none;border-radius:3px;
+  box-shadow:0 1px 1.5px rgba(30,40,55,.13),0 6px 14px -4px rgba(30,40,55,.10),0 26px 44px -22px rgba(30,40,55,.20)}
+#board{position:absolute;z-index:1}
+#board>*{position:absolute;left:0;top:0}
+#gl{display:block}
+#pencil,#labels{mix-blend-mode:multiply;pointer-events:none}
+#outlines{pointer-events:none}
+#labels .lb{position:absolute;color:var(--graphite);font-size:var(--lf);line-height:1;white-space:nowrap;opacity:.92}
+#labels .lb.t{font-family:Geist,sans-serif;font-weight:400;letter-spacing:.005em}
+#labels .lb .katex{font-size:1.02em}
+#hit{touch-action:none;-webkit-user-select:none;user-select:none}
+html.fine #hit.on{cursor:none}
+
+/* the well and the brush at rest */
+#still{position:absolute;z-index:1;pointer-events:none}
+#still svg{position:absolute;overflow:visible}
+.refl{animation:refl 11s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 50%}
+@keyframes refl{0%{transform:translate(-1.4px,0) scaleX(.95);opacity:.7}100%{transform:translate(1.8px,.7px) scaleX(1.05);opacity:1}}
+#rest{transition:opacity .25s ease}
+
+/* ---------- words ---------- */
+#head{position:absolute;z-index:3}
+#q{font-family:Newsreader,serif;font-weight:300;font-size:var(--qf);line-height:1.24;letter-spacing:-.012em;margin:0;color:var(--ink);text-wrap:pretty}
+#q .katex{font-size:.93em}
+#cue{margin:12px 0 0;font-size:15px;line-height:1.4;color:var(--ink2)}
+#cue .katex{font-size:1em}
+#says{position:absolute;z-index:3;margin:0;font-size:17px;line-height:1.5;color:var(--ink);opacity:0}
+#says .katex{font-size:1.02em}
+.glass{background:rgba(255,255,255,.56);-webkit-backdrop-filter:blur(22px) saturate(1.15);backdrop-filter:blur(22px) saturate(1.15);
+  border:1px solid var(--hair);box-shadow:inset 0 1px 0 rgba(255,255,255,.75);border-radius:4px}
+#chips{position:absolute;z-index:3;display:flex;flex-direction:column;gap:9px;align-items:stretch}
+.chip{font:400 14px/1.3 Geist,sans-serif;color:var(--ink2);padding:10px 14px;text-align:left;cursor:pointer;
+  transition:color .4s ease, opacity .5s ease, border-color .4s ease, background-color .4s ease}
+.chip:hover{color:var(--ink);background:rgba(255,255,255,.7)}
+.chip:disabled{cursor:default}
+.chip.off{opacity:.32}
+.chip.picked{color:var(--ink);border-color:rgba(24,34,47,.42);background:rgba(255,255,255,.74)}
+#act{position:absolute;z-index:3}
+.pill{background:#18222f;color:#f3f5f6;border:0;border-radius:999px;padding:13px 30px;font:500 15px/1 Geist,sans-serif;letter-spacing:.01em;
+  cursor:pointer;box-shadow:0 12px 26px -16px rgba(24,34,47,.7);transition:opacity .4s ease, transform .3s var(--ease)}
+.pill:hover:not(:disabled){transform:translateY(-1px)}
+.pill:disabled{opacity:.26;cursor:default;box-shadow:none}
+/* the row of numbered squares at the bottom is the shell's (app.js FXApp.parts, app.css .fxa-parts); it replaced
+   paint's own swatch row on 2026-12-07. The layout leaves FXApp.partsRoom() free for it at every size. */
+
+/* ---------- the brush in the hand ---------- */
+#brush{position:fixed;left:0;top:0;z-index:6;pointer-events:none;opacity:0;transition:opacity .18s ease;will-change:transform}
+#brush .rot{position:absolute;left:0;top:0;transform-origin:0 0}
+#brush .sh{position:absolute;left:0;top:0;filter:blur(3.5px);opacity:.30;transition:transform .16s ease, filter .16s ease, opacity .16s ease}
+#brush .bd{position:absolute;left:0;top:0;transition:transform .14s ease}
+#brush svg{position:absolute;left:-15px;top:0;overflow:visible}
+#brush.down .sh{filter:blur(1.6px);opacity:.36}
+#brush.down .bd{transform:scale(.985,.94)}
+
+/* ---------- the station strip (app.css draws it; this only places it) ---------- */
+#strip{position:absolute;z-index:3}
+
+#measure{position:absolute;left:-9999px;top:0;visibility:hidden}
+
+/* ---------- phone ---------- */
+html.phone{--qf:21px;--lf:15px}
+html.phone #q{line-height:1.28}
+html.phone #cue{font-size:15px;margin-top:9px}
+html.phone #chips{flex-direction:row;flex-wrap:wrap;gap:8px}
+html.phone .chip{font-size:14px;padding:10px 12px}
+html.phone #says{font-size:16px}
+html.phone #says .katex{font-size:1em}
+html.phone .pill{padding:13px 26px}
+</style>
+</head>
+<body>
+<div id="page">
+  <canvas id="table"></canvas>
+  <div id="pshadow"></div>
+  <div id="board" role="img">
+    <canvas id="gl"></canvas>
+    <svg id="pencil" aria-hidden="true"></svg>
+    <div id="labels" aria-hidden="true"></div>
+    <svg id="outlines" aria-hidden="true"></svg>
+    <div id="hit"></div>
+  </div>
+  <div id="still" aria-hidden="true"></div>
+  <div id="strip"></div>
+  <header id="head"><h1 id="q"></h1><p id="cue"></p></header>
+  <div id="chips"></div>
+  <button id="act" class="pill" type="button" disabled>Check</button>
+  <p id="says" aria-live="polite"></p>
+  <div id="measure"></div>
+</div>
+<div id="light" aria-hidden="true"><div class="breath"></div><div class="cloud"></div></div>
+<div id="brush" aria-hidden="true"><div class="rot"><div class="sh"></div><div class="bd"></div></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="graphite" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.1" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.95 1.28" result="g"/>
+      <feComposite in="d" in2="g" operator="in"/>
+    </filter>
+  </defs>
+</svg>
+
+<script>
+(function(){
+'use strict';
+const FX = window.FX, ITEMS = FX.paint, TONE = FX.tone;
+const Q = new URLSearchParams(location.search);
+const STILL = Q.get('still') === '1';
+if (STILL) document.documentElement.classList.add('still');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FINE = matchMedia('(pointer: fine)').matches;
+if (FINE) document.documentElement.classList.add('fine');
+const EASE = 'cubic-bezier(.65,0,.35,1)';
+const L_CHECK = 'Check', L_NEXT = 'Next';
+const APP = window.FXApp, STATION = 'paint';
+const $ = s => document.querySelector(s);
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let instant = false;
+const pause = ms => (instant ? Promise.resolve() : wait(RM ? Math.min(ms, 120) : ms));
+function rng(seed){ let x = 2166136261; for (const ch of String(seed)) x = Math.imul(x ^ ch.charCodeAt(0), 16777619) >>> 0; return () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; }; }
+function prose(node, html){ node.innerHTML = html.replace(/\\\$/g, '$'); renderMathInElement(node, {delimiters:[{left:'\\(', right:'\\)', display:false}], throwOnError:false}); return node; }
+function tex(node, t){ katex.render(t, node, {throwOnError:false}); return node; }
+function hex(c){ const h = c.replace('#',''); return [0,2,4].map(i => parseInt(h.slice(i, i+2), 16)); }
+function rgbaOf(s){ const m = s.match(/[\d.]+/g).map(Number); return m.slice(0,3); }
+const phone = () => innerWidth < 700;
+
+/* ======================================================================
+   The watercolour renderer (WebGL2): paper tooth and deckle in one pass,
+   then the washes over it, per pixel, every frame while something moves.
+   ====================================================================== */
+const VS = `#version 300 es
+in vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
+const FS_PAPER = `#version 300 es
+precision highp float;
+uniform vec2 uRes; uniform float uDpr; uniform vec2 uSize; uniform sampler2D uNoise; uniform float uDeckle; uniform vec2 uOff;
+out vec4 o;
+float tooth(vec2 p){
+  float a = texture(uNoise, p * (1.0/256.0) * 1.45 + uOff).b;
+  float b = texture(uNoise, p * (1.0/256.0) * 0.72 + vec2(0.37, 0.11) + uOff).b;
+  float c = texture(uNoise, p * (1.0/256.0) * 0.26 + vec2(0.71, 0.53)).g;
+  return smoothstep(0.1, 0.9, a * 0.74 + b * 0.2 + c * 0.06);
+}
+void main(){
+  vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uDpr;
+  float e = 0.7;
+  float h = tooth(p);
+  float hx = tooth(p + vec2(e, 0.0)) - tooth(p - vec2(e, 0.0));
+  float hy = tooth(p + vec2(0.0, e)) - tooth(p - vec2(0.0, e));
+  vec3 n = normalize(vec3(-hx * 1.3, -hy * 1.3, 1.0));
+  vec3 L = normalize(vec3(-0.22, -0.80, 0.56));
+  float diff = dot(n, L) / L.z;
+  float shade = 1.0 + (diff - 1.0) * 0.062;
+  float ck = texture(uNoise, p * (1.0/256.0) * 0.085 + vec2(0.5, 0.25)).r;
+  shade *= 0.987 + 0.026 * ck;
+  float sp = texture(uNoise, p * (1.0/256.0) + vec2(0.13, 0.77)).a;
+  shade *= 1.0 - step(0.9975, sp) * 0.06;
+  vec2 ed2 = min(p, uSize - p);
+  float alpha;
+  if (uDeckle > 0.5) {
+    bool side = ed2.x < ed2.y;
+    float along = side ? p.y : p.x;
+    float k = side ? (p.x < uSize.x * 0.5 ? 0.13 : 0.41) : (p.y < uSize.y * 0.5 ? 0.67 : 0.89);
+    float wob = (texture(uNoise, vec2(along / 256.0 * 0.45, k)).r - 0.5) * 11.0
+              + (texture(uNoise, vec2(along / 256.0 * 2.4, k + 0.05)).b - 0.5) * 4.5
+              + (texture(uNoise, vec2(along / 256.0 * 7.0, k + 0.09)).b - 0.5) * 1.6;
+    float ed = min(ed2.x, ed2.y) - 7.0 - wob;
+    alpha = smoothstep(-0.8, 0.9, ed);
+    float fringe = 1.0 - smoothstep(0.0, 7.0, ed);
+    alpha *= 1.0 - fringe * 0.32 * texture(uNoise, p / 256.0 * 2.3).b;
+    shade += fringe * 0.02;
+  } else {
+    alpha = smoothstep(0.0, 1.0, min(ed2.x, ed2.y));
+  }
+  o = vec4(clamp(shade / 1.25, 0.0, 1.0), h, alpha, 1.0);
+}`;
+const FS_WASH = `#version 300 es
+precision highp float;
+uniform vec2 uRes; uniform float uDpr; uniform vec2 uSize; uniform float uTime;
+uniform sampler2D uPaper; uniform sampler2D uNoise; uniform sampler2D uId; uniform sampler2D uDist;
+uniform float uStatic;
+uniform vec4 uRS[6]; uniform vec4 uSeed[24]; uniform vec4 uGlz[6]; uniform vec4 uLift[6];
+uniform vec3 uAbs[4]; uniform vec3 uRim[4];
+uniform vec3 uTintTop; uniform vec3 uTintBot;
+out vec4 o;
+void main(){
+  vec2 fc = gl_FragCoord.xy;
+  vec2 p = vec2(fc.x, uRes.y - fc.y) / uDpr;
+  vec4 P = texture(uPaper, fc / uRes);
+  float shade = P.r * 1.25, height = P.g, alpha = P.b;
+  vec3 paper = mix(uTintTop, uTintBot, clamp(p.y / uSize.y, 0.0, 1.0)) * shade;
+  vec2 uv = p / uSize;
+  int id = int(texture(uId, uv).r * 255.0 + 0.5);
+  if (id <= 0) { o = vec4(paper * alpha, alpha); return; }
+  float d = texture(uDist, uv).r * 64.0;
+  vec4 n1 = texture(uNoise, p / 256.0 * 0.30);
+  vec4 n2 = texture(uNoise, p / 256.0 * 1.40 + vec2(0.5, 0.3));
+  float nLo = n1.r, nMid = n1.g, nFine = n2.b;
+  float cov = 1.0, dry = 1.0, tau = 99.0, glz = 0.0, gwet = 0.0, lifting = 0.0;
+  int mode = 0;
+  if (uStatic > 0.5) { mode = id; glz = 1.0; }
+  else {
+    int i = id - 1;
+    vec4 rs = uRS[i];
+    if (rs.x < 0.0) { o = vec4(paper * alpha, alpha); return; }
+    float arr = 1e5;
+    for (int k = 0; k < 4; k++) {
+      vec4 s = uSeed[i * 4 + k];
+      if (s.w > 0.5) arr = min(arr, s.z + pow(length(p - s.xy) / rs.z, 1.4286));
+    }
+    arr += (nLo - 0.5) * 0.40 + (nMid - 0.5) * 0.18 + (nFine - 0.5) * 0.05;
+    tau = uTime - arr;
+    cov = smoothstep(0.0, 0.24, tau);
+    dry = smoothstep(rs.w, rs.w + 2.6, uTime);
+    if (rs.y >= 0.0) {
+      float lp = (uTime - rs.y) / 1.0;
+      float dl = length(p - uLift[i].xy);
+      float thr = lp * 1.35 - dl / 240.0 + (nMid - 0.5) * 0.5 + (nFine - 0.5) * 0.15;
+      cov *= 1.0 - smoothstep(0.0, 0.35, thr);
+      lifting = clamp(lp, 0.0, 1.0);
+    }
+    vec4 g = uGlz[i];
+    if (g.x > 0.5) {
+      mode = int(g.x + 0.5);
+      float span = max(g.w - g.z, 1.0) + 80.0;
+      float gp = (uTime - g.y) / 1.15;
+      float fx = g.z - 40.0 + span * clamp(gp, 0.0, 1.0);
+      float lead = fx - p.x + (nMid - 0.5) * 46.0 + (nFine - 0.5) * 8.0;
+      glz = smoothstep(-14.0, 14.0, lead);
+      float passed = max(0.0, lead) / span * 1.15;
+      gwet = glz * exp(-passed / 1.3) * (1.0 - smoothstep(g.y + 1.15, g.y + 3.6, uTime));
+    }
+  }
+  float wet = 1.0 - dry;
+  float edge = smoothstep(-0.1, 0.9, d + (nFine - 0.5) * 1.1);
+  cov *= edge;
+  float gran = 0.88 + 0.24 * (1.0 - height);
+  float settle = 0.92 + 0.16 * clamp(p.y / uSize.y, 0.0, 1.0);
+  float blot = smoothstep(0.25, 0.75, nMid) - 0.5;
+  float base = 0.62 * (1.0 + (nLo - 0.5) * 0.55 + blot * 0.32) * gran * settle;
+  float front = exp(-max(tau, 0.0) / 0.3) * 0.55 * wet;
+  float rimN = 0.55 + 0.9 * smoothstep(0.2, 0.8, texture(uNoise, p / 256.0 * 0.8 + vec2(0.17, 0.41)).g);
+  float rim = (exp(-d / 2.1) * 1.0 + exp(-d / 6.5) * 0.22) * rimN;
+  float dI = base * (1.0 + front + 0.22 * wet) * mix(1.0, 0.86, dry) * (1.0 - 0.4 * lifting);
+  float rI = rim * (0.45 + 0.55 * dry);
+  vec3 a = uAbs[0] * dI + uRim[0] * rI;
+  if (mode > 0) {
+    float dG, rG;
+    if (mode == 1) {
+      dG = 0.66 * (1.0 + (nLo - 0.5) * 0.18 + blot * 0.1) * gran * settle;
+      rG = exp(-d / 1.9) * 1.05 + exp(-d / 7.0) * 0.12;
+    } else if (mode == 2) {
+      float streak = texture(uNoise, vec2(p.x / 256.0 * 0.9, p.y / 256.0 * 2.0) + vec2(0.3, 0.6)).g;
+      dG = 0.50 * (0.74 + 0.4 * smoothstep(0.3, 0.7, streak) + blot * 0.2) * gran * settle;
+      float br = texture(uNoise, p / 256.0 * 0.95 + vec2(0.81, 0.27)).g;
+      rG = exp(-d / 2.0) * smoothstep(0.47, 0.55, br) * 1.6;
+    } else {
+      dG = 0.55 * (1.0 + (nLo - 0.5) * 0.4 + blot * 0.25) * gran * settle;
+      rG = rim * 0.55;
+    }
+    dG *= 1.0 + 0.25 * gwet;
+    vec3 aG = uAbs[mode] * dG + uRim[mode] * rG;
+    a = mix(a, aG, glz);
+  }
+  vec3 col = paper * exp(-a * cov);
+  float sh = (wet * 0.7 + gwet) * cov;
+  float glint = smoothstep(0.42, 0.85, texture(uNoise, p / 256.0 * 0.16 + vec2(uTime * 0.006, uTime * 0.002)).r);
+  col += vec3(0.92, 0.96, 1.0) * sh * (0.02 + 0.06 * glint + 0.07 * exp(-d / 1.6));
+  o = vec4(col * alpha, alpha);
+}`;
+
+function makeNoise(N){
+  const lat = (cell, seed) => {
+    const G = N / cell, R = rng(seed), L = new Float32Array(G * G);
+    for (let i = 0; i < L.length; i++) L[i] = R();
+    const out = new Float32Array(N * N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+      const fx = x / cell, fy = y / cell, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+      const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+      const xa = x0 % G, xb = (x0 + 1) % G, ya = (y0 % G) * G, yb = ((y0 + 1) % G) * G;
+      const a = L[ya + xa], b = L[ya + xb], c = L[yb + xa], d = L[yb + xb];
+      out[y * N + x] = a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+    }
+    return out;
+  };
+  const fbm = (cells, ws, seed) => {
+    const out = new Float32Array(N * N);
+    cells.forEach((c, k) => { const l = lat(c, seed + ':' + c); for (let i = 0; i < out.length; i++) out[i] += l[i] * ws[k]; });
+    let lo = 1e9, hi = -1e9; for (const v of out){ if (v < lo) lo = v; if (v > hi) hi = v; }
+    for (let i = 0; i < out.length; i++) out[i] = (out[i] - lo) / (hi - lo);
+    return out;
+  };
+  const r = fbm([64, 32, 16, 8], [.5, .26, .15, .09], 'r'), g = fbm([32, 16, 8], [.55, .3, .15], 'g'), b = fbm([8, 4], [.68, .32], 'b');
+  const W = rng('white'), data = new Uint8Array(N * N * 4);
+  for (let i = 0; i < N * N; i++){ data[i*4] = r[i] * 255; data[i*4+1] = g[i] * 255; data[i*4+2] = b[i] * 255; data[i*4+3] = W() * 255; }
+  return data;
+}
+const NOISE = makeNoise(256);
+
+class Wash {
+  constructor(canvas, opts){
+    this.c = canvas; this.deckle = opts.deckle ? 1 : 0; this.static = opts.static ? 1 : 0;
+    const gl = this.gl = canvas.getContext('webgl2', {alpha:true, premultipliedAlpha:true, antialias:false, preserveDrawingBuffer:!!opts.preserve});
+    if (!gl) { this.ok = false; return; }
+    this.ok = true;
+    const prog = (fs) => {
+      const p = gl.createProgram();
+      [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]].forEach(([t, src]) => {
+        const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+        gl.attachShader(p, s);
+      });
+      gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p));
+      const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+      for (let i = 0; i < n; i++){ const info = gl.getActiveUniform(p, i); const nm = info.name.replace(/\[0\]$/, ''); u[nm] = gl.getUniformLocation(p, info.name); }
+      return {p, u};
+    };
+    this.pp = prog(FS_PAPER); this.pw = prog(FS_WASH);
+    const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    this.tNoise = this.tex(gl.REPEAT, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, NOISE);
+    this.tId = this.tex(gl.CLAMP_TO_EDGE, gl.NEAREST); this.tDist = this.tex(gl.CLAMP_TO_EDGE, gl.LINEAR);
+    this.tPaper = this.tex(gl.CLAMP_TO_EDGE, gl.NEAREST); this.fb = gl.createFramebuffer();
+    this.RS = new Float32Array(24); this.SEED = new Float32Array(96); this.GLZ = new Float32Array(24); this.LIFT = new Float32Array(24);
+    this.ABS = new Float32Array(12); this.RIM = new Float32Array(12);
+  }
+  tex(wrap, filt){ const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filt); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filt); return t; }
+  size(w, h, dpr, seed){
+    if (!this.ok) return;
+    const gl = this.gl; this.w = w; this.h = h; this.dpr = dpr;
+    const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    this.c.width = W; this.c.height = H; this.c.style.width = w + 'px'; this.c.style.height = h + 'px';
+    gl.bindTexture(gl.TEXTURE_2D, this.tPaper); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tPaper, 0);
+    gl.viewport(0, 0, W, H); gl.useProgram(this.pp.p); const u = this.pp.u;
+    gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uDpr, dpr); gl.uniform2f(u.uSize, w, h); gl.uniform1f(u.uDeckle, this.deckle);
+    gl.uniform2f(u.uOff, seed || 0, (seed || 0) * .37);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tNoise); gl.uniform1i(u.uNoise, 1);
+    gl.bindVertexArray(this.vao); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  maps(ids, dist, w, h){
+    if (!this.ok) return;
+    const gl = this.gl; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.bindTexture(gl.TEXTURE_2D, this.tId); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, ids);
+    gl.bindTexture(gl.TEXTURE_2D, this.tDist); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, dist);
+  }
+  pigments(list){ list.forEach((pg, i) => { this.ABS.set(pg.abs, i * 3); this.RIM.set(pg.rim, i * 3); }); }
+  draw(t){
+    if (!this.ok) return;
+    const gl = this.gl, u = this.pw.u, W = this.c.width, H = this.c.height;
+    gl.viewport(0, 0, W, H); gl.useProgram(this.pw.p);
+    gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uDpr, this.dpr); gl.uniform2f(u.uSize, this.w, this.h); gl.uniform1f(u.uTime, t);
+    gl.uniform1f(u.uStatic, this.static);
+    gl.uniform4fv(u.uRS, this.RS); gl.uniform4fv(u.uSeed, this.SEED); gl.uniform4fv(u.uGlz, this.GLZ); gl.uniform4fv(u.uLift, this.LIFT);
+    gl.uniform3fv(u.uAbs, this.ABS); gl.uniform3fv(u.uRim, this.RIM);
+    gl.uniform3f(u.uTintTop, .968, .970, .962); gl.uniform3f(u.uTintBot, .948, .953, .950);
+    [[this.tPaper, 'uPaper'], [this.tNoise, 'uNoise'], [this.tId, 'uId'], [this.tDist, 'uDist']].forEach(([tx, nm], k) => {
+      gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, tx); gl.uniform1i(u[nm], k); });
+    gl.bindVertexArray(this.vao); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+}
+
+/* pigments: indigo as painted; the reveal glazes from FX.tone; a neutral grey for a self-report */
+function absorb(rgb, k, mute){ const a = rgb.map(v => -Math.log(Math.max(8, v) / 255) * k), m = (a[0] + a[1] + a[2]) / 3; return a.map(v => v + (m - v) * (mute || 0)); }
+const PIG = [
+  {abs: absorb([128, 138, 172], 1.0), rim: absorb([92, 102, 144], .62)},                     // indigo
+  {abs: absorb(rgbaOf(TONE.right.fill), .6, .3), rim: absorb(hex(TONE.right.ink), .44, .15)},          // right: deeper, solid rim
+  {abs: absorb(rgbaOf(TONE.wrong.fill), .5, .18), rim: absorb(hex(TONE.wrong.ink), .36, .1)},          // wrong: paler, broken rim
+  {abs: absorb([150, 155, 163], .55), rim: absorb([110, 116, 126], .45)}                       // neutral
+];
+
+/* ======================================================================
+   Region maps: which region each paper pixel belongs to, and how far it
+   is from that region's pencil edge (for the darker rim).
+   ====================================================================== */
+const mapCanvas = document.createElement('canvas');
+function rasterRegions(regions, W, H){
+  mapCanvas.width = W; mapCanvas.height = H;
+  const x = mapCanvas.getContext('2d', {willReadFrequently:true});
+  const idx = new Uint8Array(W * H);
+  regions.forEach((r, i) => {
+    x.clearRect(0, 0, W, H); x.fillStyle = '#fff'; x.fill(new Path2D(r.d), r.rule || 'nonzero');
+    const data = x.getImageData(0, 0, W, H).data;
+    for (let j = 0, n = W * H; j < n; j++) if (data[j * 4 + 3] >= 128) idx[j] = i + 1;
+  });
+  return idx;
+}
+function chamfer(idx, W, H){
+  const D = new Float32Array(W * H), S = Math.SQRT2;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+    const i = y * W + x, v = idx[i]; if (!v){ D[i] = 0; continue; }
+    const b = x === 0 || y === 0 || x === W - 1 || y === H - 1 || idx[i-1] !== v || idx[i+1] !== v || idx[i-W] !== v || idx[i+W] !== v;
+    D[i] = b ? .5 : 1e6;
+  }
+  for (let y = 1; y < H; y++) for (let x = 1; x < W - 1; x++){
+    const i = y * W + x, v = idx[i]; if (!v) continue; let d = D[i];
+    if (idx[i-1] === v && D[i-1] + 1 < d) d = D[i-1] + 1;
+    if (idx[i-W] === v && D[i-W] + 1 < d) d = D[i-W] + 1;
+    if (idx[i-W-1] === v && D[i-W-1] + S < d) d = D[i-W-1] + S;
+    if (idx[i-W+1] === v && D[i-W+1] + S < d) d = D[i-W+1] + S;
+    D[i] = d;
+  }
+  for (let y = H - 2; y >= 0; y--) for (let x = W - 2; x >= 1; x--){
+    const i = y * W + x, v = idx[i]; if (!v) continue; let d = D[i];
+    if (idx[i+1] === v && D[i+1] + 1 < d) d = D[i+1] + 1;
+    if (idx[i+W] === v && D[i+W] + 1 < d) d = D[i+W] + 1;
+    if (idx[i+W+1] === v && D[i+W+1] + S < d) d = D[i+W+1] + S;
+    if (idx[i+W-1] === v && D[i+W-1] + S < d) d = D[i+W-1] + S;
+    D[i] = d;
+  }
+  return D;
+}
+function packDist(D){ const o = new Uint8Array(D.length); for (let i = 0; i < D.length; i++) o[i] = Math.min(255, Math.round(D[i] * 4)); return o; }
+function regionStats(idx, D, W, H, n){
+  const st = Array.from({length:n}, () => ({sx:0, sy:0, c:0, x0:1e9, x1:-1, y0:1e9, y1:-1, best:-1, bx:0, by:0}));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+    const i = y * W + x, v = idx[i]; if (!v) continue; const s = st[v - 1];
+    s.sx += x; s.sy += y; s.c++; if (x < s.x0) s.x0 = x; if (x > s.x1) s.x1 = x; if (y < s.y0) s.y0 = y; if (y > s.y1) s.y1 = y;
+    if (D[i] > s.best){ s.best = D[i]; s.bx = x; s.by = y; }
+  }
+  return st.map(s => ({cx: s.c ? s.sx / s.c : 0, cy: s.c ? s.sy / s.c : 0, x0:s.x0, x1:s.x1, y0:s.y0, y1:s.y1, px:s.bx + .5, py:s.by + .5, area:s.c}));
+}
+
+/* ======================================================================
+   The course pictures, drawn in pencil. Each returns regions (SVG path
+   data), pencil lines, pips, and labels; all in the picture's own px.
+   ====================================================================== */
+function fmtMark(v){ if (v === 0) return '0'; return (v < 0 ? '-' : '') + Math.abs(v).toFixed(2); }
+const f1 = v => +v.toFixed(1);
+function rectD(x, y, w, h){ return `M${f1(x)},${f1(y)} H${f1(x + w)} V${f1(y + h)} H${f1(x)} Z`; }
+function rrectD(x, y, w, h, r){ return `M${f1(x + r)},${f1(y)} H${f1(x + w - r)} Q${f1(x + w)},${f1(y)} ${f1(x + w)},${f1(y + r)} V${f1(y + h - r)} Q${f1(x + w)},${f1(y + h)} ${f1(x + w - r)},${f1(y + h)} H${f1(x + r)} Q${f1(x)},${f1(y + h)} ${f1(x)},${f1(y + h - r)} V${f1(y + r)} Q${f1(x)},${f1(y)} ${f1(x + r)},${f1(y)} Z`; }
+function circD(x, y, r){ return `M${f1(x - r)},${f1(y)} a${f1(r)},${f1(r)} 0 1 0 ${f1(2 * r)},0 a${f1(r)},${f1(r)} 0 1 0 ${f1(-2 * r)},0`; }
+
+function picture(item, W, H, o){
+  const thumb = !!o.thumb, fs = o.fs || 16;
+  const m = thumb ? {l: W * .06, r: W * .06, t: H * .08, b: H * .07}
+                  : {l: Math.max(22, W * .075), r: Math.max(22, W * .075), t: Math.max(24, H * .095), b: Math.max(18, H * .07)};
+  const b = {x: m.l, y: m.t, w: W - m.l - m.r, h: H - m.t - m.b};
+  const P = {regions: [], lines: [], dots: [], labels: [], sw: thumb ? 1.05 : (fs < 16 ? 1.3 : 1.5)};
+  KIND[item.picture.kind](item, b, P, thumb, fs, W, H);
+  return P;
+}
+const KIND = {
+  normal(it, b, P, thumb, fs){
+    const mk = it.picture.marks, Z = 3.5, lab = thumb ? 0 : fs * 2.1;
+    const X = z => b.x + (z + Z) / (2 * Z) * b.w, y0 = b.y + b.h - lab, ph = (y0 - b.y) * .96;
+    const Y = z => y0 - ph * Math.exp(-z * z / 2);
+    const seg = (a, c) => { const n = Math.max(6, Math.ceil((c - a) * 34)); let s = ''; for (let i = 0; i <= n; i++){ const z = a + (c - a) * i / n; s += ` L${f1(X(z))},${f1(Y(z))}`; } return s; };
+    const reg = (name, a, c) => P.regions.push({name, d: `M${f1(X(a))},${f1(y0)}` + seg(a, c) + ` L${f1(X(c))},${f1(y0)} Z`});
+    reg('left', -Z, mk[0]); reg('mid', mk[0], mk[1]); reg('right', mk[1], Z);
+    P.lines.push(`M${f1(b.x - 10)},${f1(y0)} H${f1(b.x + b.w + 10)}`);
+    P.lines.push('M' + seg(-Z, Z).slice(2));
+    mk.forEach(v => P.lines.push(`M${f1(X(v))},${f1(y0 + (thumb ? 0 : 6))} V${f1(Y(v))}`));
+    if (!thumb) mk.forEach(v => P.labels.push({x: X(v), y: y0 + 11, tex: fmtMark(v), ax: 'c', ay: 't'}));
+  },
+  bars(it, b, P, thumb, fs){
+    const T = FX.tables[it.picture.table], n = T.x.length, mx = Math.max(...T.heights);
+    const top = thumb ? 0 : fs * 3.1, bot = thumb ? 0 : fs * 2.1;
+    const y0 = b.y + b.h - bot, maxH = y0 - b.y - top, slot = b.w / n, bw = Math.min(slot * (fs < 16 && !thumb ? .64 : .54), 118);
+    T.x.forEach((xv, i) => {
+      const cx = b.x + slot * (i + .5), h = T.heights[i] / mx * maxH, x0 = cx - bw / 2, yt = y0 - h;
+      P.regions.push({name: String(xv), d: rectD(x0, yt, bw, h)});
+      P.lines.push(`M${f1(x0)},${f1(y0)} V${f1(yt)} H${f1(x0 + bw)} V${f1(y0)}`);
+      if (!thumb){
+        P.labels.push({x: cx, y: y0 + 11, tex: String(xv), ax: 'c', ay: 't'});
+        P.labels.push({x: cx, y: yt - 9, tex: T.p[i].replace(/\\tfrac/g, '\\dfrac'), ax: 'c', ay: 'b'});
+      }
+    });
+    P.lines.push(`M${f1(b.x - 6)},${f1(y0)} H${f1(b.x + b.w + 6)}`);
+    if (!thumb) P.labels.push({x: b.x + b.w + 14, y: y0 + 11, tex: 'x', ax: 'l', ay: 't'});
+  },
+  venn(it, b, P, thumb, fs){
+    const pc = it.picture;
+    const top = thumb ? 0 : fs * 1.6;
+    const bb = {x: b.x, y: b.y + top, w: b.w, h: b.h - top};
+    const rw = Math.min(bb.w, bb.h * 1.8), rh = Math.min(bb.h, rw / 1.25);
+    const rx = bb.x + (bb.w - rw) / 2, ry = bb.y + (bb.h - rh) / 2, cx = rx + rw / 2, cy = ry + rh / 2;
+    const r = Math.min(rh * .37, rw * .235), off = r * .62, ax = cx - off, bx = cx + off, h = Math.sqrt(r * r - off * off);
+    const T = `${f1(cx)},${f1(cy - h)}`, B = `${f1(cx)},${f1(cy + h)}`, R = `${f1(r)},${f1(r)}`;
+    P.regions.push({name: 'onlyA', d: `M${T} A${R} 0 1 0 ${B} A${R} 0 0 1 ${T} Z`});
+    P.regions.push({name: 'both', d: `M${T} A${R} 0 0 1 ${B} A${R} 0 0 1 ${T} Z`});
+    P.regions.push({name: 'onlyB', d: `M${T} A${R} 0 1 1 ${B} A${R} 0 0 0 ${T} Z`});
+    P.regions.push({name: 'outside', d: rectD(rx, ry, rw, rh) + ` M${T} A${R} 0 1 0 ${B} A${R} 0 1 0 ${T} Z`, rule: 'evenodd'});
+    P.lines.push(rectD(rx, ry, rw, rh)); P.lines.push(circD(ax, cy, r)); P.lines.push(circD(bx, cy, r));
+    if (thumb) return;
+    const place = (list, x0, y0, sp) => {
+      const n = list.length, pts = n === 1 ? [[0, 0]] : n === 2 ? [[0, -.5], [0, .5]] : n === 3 ? [[-.5, -.5], [.5, -.5], [0, .5]] : [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]];
+      list.forEach((e, i) => P.labels.push({x: x0 + pts[i][0] * sp, y: y0 + pts[i][1] * sp, tex: e, ax: 'c', ay: 'm'}));
+    };
+    place(pc.onlyA, ax - r * .43, cy, Math.max(r * .42, fs * 1.7));
+    place(pc.both, cx, cy, Math.max(r * .34, fs * 1.5));
+    place(pc.onlyB, bx + r * .43, cy, Math.max(r * .42, fs * 1.7));
+    const ins = Math.max(fs * 1.25, Math.min(30, rw * .05));
+    const corners = [[rx + ins, ry + ins], [rx + rw - ins, ry + ins], [rx + ins, ry + rh - ins], [rx + rw - ins, ry + rh - ins]];
+    const order = pc.outside.length <= 2 ? [1, 2] : [0, 1, 2, 3];
+    pc.outside.forEach((e, i) => P.labels.push({x: corners[order[i]][0], y: corners[order[i]][1], tex: e, ax: 'c', ay: 'm'}));
+    P.labels.push({x: rx + 2, y: ry - 8, tex: 'U', ax: 'l', ay: 'b'});
+    const lo = r * .78 + fs * .45;
+    P.labels.push({x: ax - lo, y: cy - lo * 1.08, tex: 'A', ax: 'c', ay: 'm'});
+    P.labels.push({x: bx + lo, y: cy - lo * 1.08, tex: 'B', ax: 'c', ay: 'm'});
+  },
+  die(it, b, P, thumb){
+    const cols = 3, rows = 2, gxr = .26, gyr = .3;
+    const s = Math.min(b.w / (cols + (cols - 1) * gxr), b.h / (rows + (rows - 1) * gyr)) * (thumb ? .96 : .86);
+    const tw = s * (cols + (cols - 1) * gxr), th = s * (rows + (rows - 1) * gyr);
+    const x0 = b.x + (b.w - tw) / 2, y0 = b.y + (b.h - th) / 2;
+    const at = {tl: [.27, .27], tr: [.73, .27], ml: [.27, .5], mr: [.73, .5], c: [.5, .5], bl: [.27, .73], br: [.73, .73]};
+    const pips = {1: ['c'], 2: ['tl', 'br'], 3: ['tl', 'c', 'br'], 4: ['tl', 'tr', 'bl', 'br'], 5: ['tl', 'tr', 'c', 'bl', 'br'], 6: ['tl', 'tr', 'ml', 'mr', 'bl', 'br']};
+    for (let v = 1; v <= 6; v++){
+      const i = v - 1, x = x0 + (i % cols) * s * (1 + gxr), y = y0 + Math.floor(i / cols) * s * (1 + gyr);
+      const d = rrectD(x, y, s, s, s * .15);
+      P.regions.push({name: String(v), d}); P.lines.push(d);
+      pips[v].forEach(k => P.dots.push({cx: x + at[k][0] * s, cy: y + at[k][1] * s, r: s * .072}));
+    }
+  },
+  hist(it, b, P, thumb, fs){
+    const pc = it.picture, n = pc.classes.length, mx = Math.max(...pc.heights);
+    const bot = thumb ? 0 : fs * 3.9, top = thumb ? 0 : fs * 1.9;   // room above the tallest bar for its count
+    const y0 = b.y + b.h - bot, maxH = y0 - b.y - top, bw = Math.min(b.w * (fs < 16 && !thumb ? .94 : .84) / n, 150), x0 = b.x + (b.w - bw * n) / 2;
+    pc.classes.forEach((c, i) => {
+      const x = x0 + i * bw, h = pc.heights[i] / mx * maxH, yt = y0 - h;
+      P.regions.push({name: c, d: rectD(x, yt, bw, h)});
+      P.lines.push(`M${f1(x)},${f1(y0)} V${f1(yt)} H${f1(x + bw)} V${f1(y0)}`);
+      if (!thumb) P.labels.push({x: x + bw / 2, y: y0 + 11, text: c, cls: 't', ax: 'c', ay: 't'});
+      // the frequency above each bar, as the course's histograms print it (practice set \shist)
+      if (!thumb) P.labels.push({x: x + bw / 2, y: yt - 9, tex: String(pc.heights[i]), ax: 'c', ay: 'b'});
+    });
+    P.lines.push(`M${f1(x0 - 16)},${f1(y0)} H${f1(x0 + n * bw + 16)}`);
+    if (!thumb) P.labels.push({x: x0 + n * bw / 2, y: y0 + fs * 2.35, text: pc.axis, cls: 't', ax: 'c', ay: 't'});
+  }
+};
+
+/* ======================================================================
+   State
+   ====================================================================== */
+const rec = {};            // item id -> {kind:'right'|'wrong'|'self', painted:[names], phrase}
+let cur = 0, pic = null, map = null, regs = [], locked = true, revealed = false, finished = false, picked = null;
+// busy: go(), check() or chooseSelf() is in the middle of its animation. `locked` stays true after a reveal (the
+// paper takes no paint then), so the bottom row asks `busy`, not `locked`, before it moves (2026-12-07)
+let busy = false;
+let paperRect = {x: 0, y: 0, w: 10, h: 10};
+const T0 = performance.now();
+const now = () => 1000 + (performance.now() - T0) / 1000;   // starts at 1000 s so 'some time ago' stays positive
+const wash = new Wash($('#gl'), {deckle: true});
+if (wash.ok) wash.pigments(PIG);
+if (APP) $('#strip').appendChild(APP.strip(STATION));
+const DPR = () => Math.min(2, window.devicePixelRatio || 1);
+
+/* ---------- the chips, and the shell's bottom row ---------- */
+FX.selfReport.forEach((p, i) => { const c = el('button', 'chip glass'); c.type = 'button'; c.textContent = p; c.addEventListener('click', () => chooseSelf(i)); $('#chips').appendChild(c); });
+// a square pressed: open that item fresh, as on first arrival. A press while an item is moving in or being revealed,
+// or after the station has ended, is ignored (not queued).
+function onGo(i){
+  if (busy || finished) return;
+  $('#act').disabled = true;
+  go(i);
+}
+const row = APP ? APP.parts(STATION, ITEMS.map(it => ({id: it.id, p: it.p})), onGo) : null;
+function mark(){ if (row) row.set(cur); }
+
+/* ---------- layout ---------- */
+function measureHead(width){
+  const m = $('#measure'); m.style.width = width + 'px'; let hmax = 0;
+  const q = el('h1'); q.id = ''; q.style.cssText = getComputedStyle($('#q')).cssText;
+  ITEMS.forEach(it => {
+    m.innerHTML = '';
+    const h = el('div'); h.style.width = width + 'px';
+    const qq = el('h1'); qq.style.cssText = 'font-family:Newsreader,serif;font-weight:300;margin:0;line-height:' + (phone() ? 1.28 : 1.24) + ';letter-spacing:-.012em;font-size:' + getComputedStyle(document.documentElement).getPropertyValue('--qf');
+    prose(qq, it.question); qq.querySelectorAll('.katex').forEach(k => k.style.fontSize = '.93em');
+    const cc = el('p'); cc.style.cssText = 'margin:' + (phone() ? 9 : 12) + 'px 0 0;font-size:15px;line-height:1.4'; prose(cc, it.cue || FX.paintCue);
+    h.appendChild(qq); h.appendChild(cc); m.appendChild(h);
+    hmax = Math.max(hmax, h.offsetHeight);
+  });
+  m.innerHTML = '';
+  return hmax;
+}
+// the tallest says line of the station at this width (desktop: it sits under the paper, above the bottom row)
+function measureSays(width){
+  const m = $('#measure'); let hmax = 0;
+  ITEMS.forEach(it => {
+    m.innerHTML = '';
+    const s = el('p'); s.style.cssText = 'margin:0;font-size:17px;line-height:1.5;width:' + width + 'px';
+    prose(s, it.says); s.querySelectorAll('.katex').forEach(k => k.style.fontSize = '1.02em');
+    m.appendChild(s); hmax = Math.max(hmax, s.offsetHeight);
+  });
+  m.innerHTML = '';
+  return hmax;
+}
+let LAY = null;
+function layoutWork(){
+  const W = innerWidth, H = innerHeight, ph = phone();
+  document.documentElement.classList.toggle('phone', ph);
+  const root = document.documentElement;
+  const stripH = $('#strip').offsetHeight || 0;   // the station strip takes the first row, above the question
+  const room = APP && APP.partsRoom ? APP.partsRoom() : 0;   // the shell's bottom row; read on every layout (it can wrap)
+  let L;
+  if (ph){
+    const g = 16, pw = W - 2 * g;
+    root.style.setProperty('--qf', '21px');
+    const hh = measureHead(pw);
+    const sy = 14, top = stripH ? sy + stripH + 16 : 20, paperY = top + hh + 26, paperH = Math.round(pw * .93);
+    L = {strip: {x: g, y: sy}};
+    const chipsY = paperY + paperH + 18;
+    Object.assign(L, {head: {x: g, y: top, w: pw}, paper: {x: g, y: paperY, w: pw, h: paperH}, chips: {x: g, y: chipsY, w: pw}, says: {x: g, y: chipsY, w: pw}});
+    $('#chips').style.width = pw + 'px';
+    const chipsH = Math.max(96, $('#chips').offsetHeight || 96);
+    L.act = {y: chipsY + chipsH + 16, right: g};
+    // below the button, the room for the bottom row; a phone too short for the stack scrolls, as before
+    L.pageH = Math.max(H, L.act.y + 46 + room);
+  } else {
+    const side = 236, gap = W >= 1200 ? 46 : 30, mx = W >= 1200 ? 56 : 32;
+    const qf = W >= 1300 ? 32 : W >= 1000 ? 29 : 26; root.style.setProperty('--qf', qf + 'px');
+    const availW = W - 2 * mx - side - gap;
+    let pw = Math.min(1010, availW);
+    const sy = H > 820 ? 22 : 16, top = stripH ? sy + stripH + (H > 820 ? 18 : 12) : (H > 820 ? 40 : 28), gapH = H > 820 ? 30 : 22;
+    // under the paper: 22px, the says line (its tallest at this width), 8px, then the bottom row's room
+    const SAYS_GAP = 22, BELOW_SAYS = 8;
+    let saysH = measureSays(pw), bottomRes = SAYS_GAP + saysH + BELOW_SAYS + room;
+    let hh = measureHead(pw), paperY = top + hh + gapH, paperH = Math.round(pw / 1.6);
+    if (paperY + paperH + bottomRes > H){
+      // a shorter paper is also narrower, and the question above it (and the says line under it) may then wrap to one
+      // more line: measure again at the new width
+      for (let k = 0; k < 4; k++){
+        paperH = Math.max(300, H - paperY - bottomRes);
+        const npw = Math.min(pw, Math.round(paperH * 1.75));
+        if (npw === pw) break;
+        pw = npw; hh = measureHead(pw); paperY = top + hh + gapH;
+        saysH = measureSays(pw); bottomRes = SAYS_GAP + saysH + BELOW_SAYS + room;
+      }
+      paperH = Math.max(300, H - paperY - bottomRes);
+    }
+    const blockW = pw + gap + side, x0 = Math.round((W - blockW) / 2);
+    L = {strip: {x: x0, y: sy}, head: {x: x0, y: top, w: pw}, paper: {x: x0, y: paperY, w: pw, h: paperH}, side: {x: x0 + pw + gap, w: side},
+         says: {x: x0, y: paperY + paperH + SAYS_GAP, w: pw}};
+    L.pageH = Math.max(H, L.says.y + saysH + BELOW_SAYS + room);
+  }
+  LAY = L;
+  Object.assign($('#strip').style, {left: L.strip.x + 'px', top: L.strip.y + 'px'});
+  const head = $('#head'); Object.assign(head.style, {left: L.head.x + 'px', top: L.head.y + 'px', width: L.head.w + 'px'});
+  L.headBottom = L.paper.y - (ph ? 26 : (H > 820 ? 30 : 22));
+  paperRect = L.paper;
+  Object.assign($('#board').style, {left: L.paper.x + 'px', top: L.paper.y + 'px', width: L.paper.w + 'px', height: L.paper.h + 'px'});
+  Object.assign($('#pshadow').style, {left: (L.paper.x + 3) + 'px', top: (L.paper.y + 3) + 'px', width: (L.paper.w - 6) + 'px', height: (L.paper.h - 5) + 'px'});
+  const says = $('#says');
+  Object.assign(says.style, {left: L.says.x + 'px', top: L.says.y + 'px', width: L.says.w + 'px'});
+  const chips = $('#chips'), act = $('#act');
+  if (ph){
+    Object.assign(chips.style, {left: L.chips.x + 'px', top: L.chips.y + 'px', width: L.chips.w + 'px'});
+    Object.assign(act.style, {left: 'auto', right: L.act.right + 'px', top: L.act.y + 'px'});
+  } else {
+    chips.style.width = L.side.w + 'px'; chips.style.left = L.side.x + 'px';
+    const ah = 42, chH = chips.offsetHeight;
+    act.style.right = 'auto'; act.style.left = L.side.x + 'px'; act.style.top = (L.paper.y + L.paper.h - ah) + 'px';
+    chips.style.top = (L.paper.y + L.paper.h - ah - 26 - chH) + 'px';
+  }
+  $('#page').style.height = L.pageH + 'px';
+  placeStill();
+}
+function placeHead(){
+  if (!LAY) return; const h = $('#head');
+  h.style.top = Math.max(LAY.head.y, LAY.headBottom - h.offsetHeight) + 'px';
+}
+function placeStill(){
+  const ph = phone(), P = paperRect, D = ph ? 54 : (innerWidth >= 1200 ? 100 : 86);
+  const cx = ph ? P.x + P.w - 22 : P.x + P.w + 8 + D * .3, cy = ph ? P.y + 6 : P.y + D * .42;
+  const s = $('#still'); Object.assign(s.style, {left: '0px', top: '0px', width: '0px', height: '0px'});
+  let h = `<div style="position:absolute;left:${cx - .6 * D}px;top:${cy - .567 * D}px">${wellSVG(D)}</div>`;
+  if (!ph){
+    const sc = D / 118, tx = cx - D * .08, ty = cy + D * 1.02;
+    // lie across the table under the well only where it clears the chips; otherwise leave it out
+    const chipsTop = parseFloat($('#chips').style.top) || Infinity;
+    if (ty + D * .6 < chipsTop)
+      h += `<div id="rest" style="position:absolute;left:${tx}px;top:${ty}px">${brushSVG(sc, -99, true)}</div>`;
+  }
+  s.innerHTML = h;
+}
+/* ---------- the well of indigo and the brush, drawn in the same light ---------- */
+function wellSVG(D){
+  return `<svg width="${D * 1.2}" height="${D * 1.25}" viewBox="-12 -10 144 150" style="left:0;top:0">
+  <defs>
+    <radialGradient id="wb" cx="48%" cy="30%" r="72%"><stop offset="0" stop-color="#fbfbfa"/><stop offset=".55" stop-color="#eef0f0"/><stop offset=".86" stop-color="#dde2e5"/><stop offset="1" stop-color="#c9d0d5"/></radialGradient>
+    <radialGradient id="wi" cx="50%" cy="70%" r="62%"><stop offset="0" stop-color="#f6f7f8"/><stop offset=".72" stop-color="#e3e7ea"/><stop offset="1" stop-color="#c4cbd1"/></radialGradient>
+    <linearGradient id="wk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#252e55"/><stop offset=".55" stop-color="#2d3862"/><stop offset="1" stop-color="#36436f"/></linearGradient>
+    <filter id="ws" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="wf" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.3"/></filter>
+    <filter id="wg" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.4"/></filter>
+  </defs>
+  <ellipse cx="60" cy="70" rx="44" ry="40" fill="rgba(34,46,64,.26)" filter="url(#ws)"/>
+  <ellipse cx="60" cy="63" rx="41" ry="40" fill="rgba(34,46,64,.16)" filter="url(#wf)"/>
+  <circle cx="60" cy="58" r="42" fill="url(#wb)"/>
+  <path d="M24,52 A37,37 0 0 1 96,52" stroke="#fff" stroke-width="1.6" fill="none" opacity=".75" filter="url(#wf)"/>
+  <circle cx="60" cy="59" r="31" fill="url(#wi)"/>
+  <path d="M31.5,55 A29,29 0 0 1 88.5,55" stroke="rgba(34,46,64,.2)" stroke-width="5" fill="none" filter="url(#wg)"/>
+  <path d="M36.5,60 C37,46 47,37.5 61,37.8 C74,38.2 84.5,47 84,61 C83.6,74 73.5,85.5 60,85 C46,84.6 36,74 36.5,60 Z" fill="none" stroke="rgba(72,88,140,.22)" stroke-width="3.2" filter="url(#wf)"/>
+  <ellipse cx="60" cy="62" rx="22.5" ry="21.5" fill="none" stroke="rgba(88,104,160,.45)" stroke-width="2.4" filter="url(#wf)"/>
+  <ellipse cx="60" cy="62" rx="21.5" ry="20.5" fill="url(#wk)"/>
+  <g class="refl" filter="url(#wf)"><rect x="47" y="46" width="24" height="10" rx="2.2" fill="#dde5f2" opacity=".30"/><path d="M59,46.5 V55.5" stroke="#2a3460" stroke-width="1.3" opacity=".5"/></g>
+  <circle cx="60" cy="58" r="42" fill="none" stroke="rgba(34,46,64,.10)" stroke-width=".8"/>
+</svg>`;
+}
+let bid = 0;
+function brushSVG(scale, rot, resting){
+  const k = ++bid, len = 196;
+  const body = (fill) => `<path d="M0,0 C2.6,6 6.4,14 6.4,23 C6.4,29 5.8,33 5.4,37 L-5.4,37 C-5.8,33 -6.4,29 -6.4,23 C-6.4,14 -2.6,6 0,0 Z" fill="${fill || `url(#bh${k})`}"/>
+    <path d="M-5.6,36 L5.6,36 L6.4,64 L-6.4,64 Z" fill="${fill || `url(#bf${k})`}"/>
+    <path d="M-6.4,64 L6.4,64 L4.8,184 Q4.6,192 0,193 Q-4.6,192 -4.8,184 Z" fill="${fill || `url(#bn${k})`}"/>`;
+  const defs = `<defs>
+    <linearGradient id="bh${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3456"/><stop offset=".3" stop-color="#2f3550"/><stop offset=".56" stop-color="#3b3029"/><stop offset="1" stop-color="#4a3b2e"/></linearGradient>
+    <linearGradient id="bs${k}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity=".05"/><stop offset=".82" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient>
+    <linearGradient id="bf${k}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5b6068"/><stop offset=".25" stop-color="#9ca2aa"/><stop offset=".55" stop-color="#d7dbe0"/><stop offset=".72" stop-color="#f6f8fa"/><stop offset="1" stop-color="#8d939b"/></linearGradient>
+    <linearGradient id="bn${k}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#14171f"/><stop offset=".35" stop-color="#232836"/><stop offset=".68" stop-color="#4c546b"/><stop offset=".8" stop-color="#2c3241"/><stop offset="1" stop-color="#171a23"/></linearGradient>
+  </defs>`;
+  const w = 30 * scale, h = len * scale;
+  const svgB = `<svg width="${w}" height="${h}" viewBox="-15 0 30 ${len}" style="left:${-15 * scale}px;top:0">${defs}${body()}
+    <path d="M0,0 C2.6,6 6.4,14 6.4,23 C6.4,29 5.8,33 5.4,37 L-5.4,37 C-5.8,33 -6.4,29 -6.4,23 C-6.4,14 -2.6,6 0,0 Z" fill="url(#bs${k})"/>
+    <path d="M-6.2,57.5 L6.2,57.5 M-6.3,60 L6.3,60" stroke="rgba(40,44,52,.38)" stroke-width=".7"/></svg>`;
+  const svgS = `<svg width="${w}" height="${h}" viewBox="-15 0 30 ${len}" style="left:${-15 * scale}px;top:0">${body('#1e2838')}</svg>`;
+  if (resting){
+    const a = -rot * Math.PI / 180, sx = 2.5 * scale, sy = 6 * scale;
+    const lx = sx * Math.cos(a) - sy * Math.sin(a), ly = sx * Math.sin(a) + sy * Math.cos(a);
+    return `<div style="position:absolute;left:0;top:0;transform:rotate(${rot}deg);transform-origin:0 0">
+      <div style="position:absolute;left:0;top:0;transform:translate(${lx.toFixed(2)}px,${ly.toFixed(2)}px);filter:blur(${2.4 * scale}px);opacity:.3">${svgS}</div>
+      <div style="position:absolute;left:0;top:0">${svgB}</div></div>`;
+  }
+  return {b: svgB, s: svgS};
+}
+(function mountBrush(){
+  const b = brushSVG(.9, 0, false);
+  $('#brush .bd').innerHTML = b.b; $('#brush .sh').innerHTML = b.s;
+})();
+
+/* ---------- the table, drawn once per size ---------- */
+function drawTable(){
+  const c = $('#table'), W = innerWidth, H = parseFloat($('#page').style.height) || innerHeight, dpr = Math.min(2, DPR());
+  c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.height = H + 'px';
+  const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#eceeec'); g.addColorStop(1, '#dfe2e1');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const R = rng('ash');
+  x.filter = 'blur(1.4px)';
+  for (let i = 0; i < 70; i++){
+    const y = R() * H, a = .006 + R() * .014, w = 1 + R() * 3.5, amp = 3 + R() * 9, ph = R() * 6;
+    x.strokeStyle = `rgba(122,114,100,${a.toFixed(3)})`; x.lineWidth = w; x.beginPath(); x.moveTo(-30, y);
+    for (let xx = -30; xx <= W + 60; xx += 60) x.lineTo(xx, y + Math.sin(xx * .0035 + ph) * amp + Math.sin(xx * .011 + ph * 2) * amp * .25);
+    x.stroke();
+  }
+  x.filter = 'none';
+  const t = document.createElement('canvas'); t.width = t.height = 160; const tx = t.getContext('2d'), id = tx.createImageData(160, 160), N = rng('grain');
+  for (let i = 0; i < id.data.length; i += 4){ const v = N() * 255; id.data[i] = id.data[i+1] = id.data[i+2] = v; id.data[i+3] = 9; }
+  tx.putImageData(id, 0, 0); x.fillStyle = x.createPattern(t, 'repeat'); x.fillRect(0, 0, W, H);
+  const top = x.createLinearGradient(0, 0, 0, Math.min(H, 900)); top.addColorStop(0, 'rgba(250,252,253,.6)'); top.addColorStop(.5, 'rgba(250,252,253,0)');
+  x.fillStyle = top; x.fillRect(0, 0, W, H);
+  const v = x.createRadialGradient(W * .5, Math.min(H, innerHeight) * .46, Math.min(W, innerHeight) * .32, W * .5, Math.min(H, innerHeight) * .5, Math.max(W, innerHeight) * .8);
+  v.addColorStop(0, 'rgba(245,246,246,0)'); v.addColorStop(1, 'rgba(245,246,246,.9)');
+  x.fillStyle = v; x.fillRect(0, 0, W, H);
+}
+
+/* ======================================================================
+   One item on the paper
+   ====================================================================== */
+function labelNode(lb){
+  const n = el('div', 'lb ' + (lb.cls || ''));
+  if (lb.tex != null) tex(n, lb.tex); else if (lb.html) prose(n, lb.html); else n.textContent = lb.text;
+  if (lb.w) n.style.width = lb.w + 'px';
+  const tx = lb.ax === 'c' ? '-50%' : lb.ax === 'r' ? '-100%' : '0', ty = lb.ay === 'm' ? '-50%' : lb.ay === 'b' ? '-100%' : '0';
+  n.style.left = lb.x + 'px'; n.style.top = lb.y + 'px'; n.style.transform = `translate(${tx},${ty})`;
+  return n;
+}
+function pencilMarkup(P, W, H){
+  let s = `<g filter="url(#graphite)" stroke="#3b4048" stroke-width="${P.sw}" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".9">`;
+  P.lines.forEach((d, k) => s += `<path class="ln" d="${d}" pathLength="1"/>`);
+  P.dots.forEach(c => s += `<circle class="dt" cx="${f1(c.cx)}" cy="${f1(c.cy)}" r="${f1(c.r)}" fill="#3b4048" stroke="none" opacity=".82"/>`);
+  return s + '</g>';
+}
+function buildItem(i){
+  const it = ITEMS[i], W = Math.round(paperRect.w), H = Math.round(paperRect.h);
+  const fs = phone() ? 15 : (W > 820 ? 17 : 16);
+  pic = picture(it, W, H, {fs});
+  const idx = rasterRegions(pic.regions, W, H), D = chamfer(idx, W, H), st = regionStats(idx, D, W, H, pic.regions.length);
+  map = {idx, W, H};
+  wash.size(W, H, DPR(), .13); wash.maps(idx, packDist(D), W, H);
+  regs = pic.regions.map((r, k) => Object.assign({name: r.name, d: r.d, rule: r.rule, painted: false, seeds: [], liftStart: null, glz: null}, st[k]));
+  const sv = $('#pencil'); sv.setAttribute('width', W); sv.setAttribute('height', H); sv.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  sv.innerHTML = pencilMarkup(pic, W, H);
+  const lab = $('#labels'); lab.style.width = W + 'px'; lab.style.height = H + 'px'; lab.innerHTML = '';
+  document.documentElement.style.setProperty('--lf', fs + 'px');
+  pic.labels.forEach(lb => lab.appendChild(labelNode(lb)));
+  const ol = $('#outlines'); ol.setAttribute('width', W); ol.setAttribute('height', H); ol.setAttribute('viewBox', `0 0 ${W} ${H}`); ol.innerHTML = '';
+  Object.assign($('#hit').style, {width: W + 'px', height: H + 'px'});
+  $('#board').setAttribute('aria-label', it.question.replace(/\\\(|\\\)|\\/g, ''));
+}
+
+/* ---------- uniforms and the frame loop ---------- */
+let raf = 0;
+function kick(){ if (!raf) raf = requestAnimationFrame(frame); }
+function fillUniforms(){
+  const w = wash; w.RS.fill(0); w.SEED.fill(0); w.GLZ.fill(0); w.LIFT.fill(0);
+  for (let i = 0; i < 6; i++){
+    const r = regs[i];
+    if (!r || !r.painted){ w.RS[i*4] = -1; w.RS[i*4+1] = -1; w.RS[i*4+2] = 300; continue; }
+    w.RS[i*4] = r.start; w.RS[i*4+1] = r.liftStart == null ? -1 : r.liftStart; w.RS[i*4+2] = r.R0; w.RS[i*4+3] = r.dryStart;
+    r.seeds.slice(0, 4).forEach((s, k) => { const j = (i * 4 + k) * 4; w.SEED[j] = s.x; w.SEED[j+1] = s.y; w.SEED[j+2] = s.t; w.SEED[j+3] = 1; });
+    if (r.glz){ w.GLZ[i*4] = r.glz.mode; w.GLZ[i*4+1] = r.glz.start; w.GLZ[i*4+2] = r.x0; w.GLZ[i*4+3] = r.x1; }
+    if (r.liftAt){ w.LIFT[i*4] = r.liftAt.x; w.LIFT[i*4+1] = r.liftAt.y; }
+  }
+}
+function moving(t){
+  return regs.some(r => r.painted && ((t < r.dryStart + 2.8) || (r.liftStart != null && t < r.liftStart + 1.6) || (r.glz && t < r.glz.start + 3.8)));
+}
+const FB = ['rgba(112,124,164,.42)', TONE.right.fill, TONE.wrong.fill, 'rgba(140,146,155,.36)'];
+function fallback(){  // no WebGL2: flat fills through the SVG layer, same meaning
+  const ol = $('#outlines'); let g = ol.querySelector('#fb');
+  if (!g){ g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'fb'; ol.insertBefore(g, ol.firstChild); }
+  g.innerHTML = regs.filter(r => r.painted && r.liftStart == null).map(r => `<path d="${r.d}" fill-rule="${r.rule || 'nonzero'}" fill="${FB[r.glz ? r.glz.mode : 0]}"/>`).join('');
+}
+function frame(){
+  raf = 0; const t = now();
+  if (!wash.ok){ $('#board').style.background = '#f6f6f3'; fallback(); return; }
+  fillUniforms(); wash.draw(t);
+  if (moving(t)) kick();
+}
+
+/* ---------- painting ---------- */
+function bloomTime(r, x, y){
+  const dx = Math.max(Math.abs(x - r.x0), Math.abs(x - r.x1)), dy = Math.max(Math.abs(y - r.y0), Math.abs(y - r.y1));
+  const far = Math.hypot(dx, dy), T = RM ? .3 : Math.min(1.9, Math.max(.9, .8 + far / 720));
+  return {far, T};
+}
+function paint(i, x, y, t){
+  const r = regs[i]; t = t == null ? now() : t;
+  const {far, T} = bloomTime(r, x, y);
+  Object.assign(r, {painted: true, start: t, seeds: [{x, y, t}], liftStart: null, liftAt: null, glz: null, R0: Math.max(40, far) / Math.pow(T, .7), dryStart: t + T + .3});
+  clearTimeout(r.liftTimer);
+  updateAct(); kick();
+}
+function addSeed(i, x, y){
+  const r = regs[i], t = now();
+  if (!r.painted || r.liftStart != null || r.seeds.length >= 4 || t > r.dryStart - .2) return;
+  if (r.seeds.some(s => Math.hypot(s.x - x, s.y - y) < 54)) return;
+  r.seeds.push({x, y, t}); r.dryStart = Math.max(r.dryStart, t + .9); kick();
+}
+function lift(i, x, y){
+  const r = regs[i]; if (!r.painted || r.liftStart != null) return;
+  const t = now(); r.liftStart = t; r.liftAt = {x, y};
+  clearTimeout(r.liftTimer);
+  r.liftTimer = setTimeout(() => { if (r.liftStart === t){ r.painted = false; r.liftStart = null; r.seeds = []; updateAct(); kick(); } }, RM ? 250 : 1500);
+  updateAct(); kick();
+}
+function paintedNames(){ return regs.filter(r => r.painted && r.liftStart == null).map(r => r.name); }
+function updateAct(){ if (!revealed) $('#act').disabled = locked || paintedNames().length === 0; }
+const regionAt = (x, y) => {
+  if (!map) return -1; const xi = Math.floor(x), yi = Math.floor(y);
+  if (xi < 0 || yi < 0 || xi >= map.W || yi >= map.H) return -1; return map.idx[yi * map.W + xi] - 1;
+};
+
+/* pointer: a stroke paints every region it passes through; a tap on a painted region lifts it */
+const hit = $('#hit');
+let stroke = null;
+function local(e){ const b = hit.getBoundingClientRect(); return {x: e.clientX - b.left, y: e.clientY - b.top}; }
+function along(a, b, fn){ const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 3)); for (let k = 1; k <= n; k++) fn(a.x + (b.x - a.x) * k / n, a.y + (b.y - a.y) * k / n); }
+function strokeAt(x, y){
+  const i = regionAt(x, y); if (i < 0) return;
+  const r = regs[i];
+  if (!r.painted || r.liftStart != null) paint(i, x, y); else addSeed(i, x, y);
+}
+hit.addEventListener('pointerdown', e => {
+  if (locked || revealed) return;
+  e.preventDefault(); hit.setPointerCapture(e.pointerId);
+  const p = local(e), i = regionAt(p.x, p.y);
+  stroke = {id: e.pointerId, last: p, start: p, pending: null, type: e.pointerType};
+  if (i >= 0 && regs[i].painted && regs[i].liftStart == null) stroke.pending = i;
+  else strokeAt(p.x, p.y);
+  brushDown(true);
+});
+hit.addEventListener('pointermove', e => {
+  moveBrush(e);
+  if (!stroke || e.pointerId !== stroke.id) return;
+  const p = local(e);
+  if (stroke.pending != null){
+    if (Math.hypot(p.x - stroke.start.x, p.y - stroke.start.y) < (stroke.type === 'touch' ? 11 : 7)) return;
+    stroke.pending = null;
+  }
+  along(stroke.last, p, strokeAt); stroke.last = p;
+});
+const endStroke = e => {
+  if (!stroke || e.pointerId !== stroke.id) return;
+  if (stroke.pending != null && e.type === 'pointerup'){ const p = local(e); lift(stroke.pending, p.x, p.y); }
+  stroke = null; brushDown(false);
+};
+hit.addEventListener('pointerup', endStroke);
+hit.addEventListener('pointercancel', endStroke);
+
+/* the brush follows a fine pointer over the paper; at rest it lies across the well */
+const brush = $('#brush');
+let bx = 0, by = 0, tilt = 0, lastMove = 0;
+function moveBrush(e){
+  if (!FINE || e.pointerType !== 'mouse') return;
+  const over = !locked && !revealed && !finished;
+  const t = performance.now(), dx = e.clientX - bx;
+  if (lastMove) tilt += (Math.max(-9, Math.min(9, dx * .35)) - tilt) * .25;
+  bx = e.clientX; by = e.clientY; lastMove = t;
+  brush.style.transform = `translate3d(${bx}px,${by}px,0)`;
+  brush.querySelector('.rot').style.transform = `rotate(${-36 + tilt}deg)`;
+  setBrush(over);
+}
+function setBrush(on){
+  brush.style.opacity = on ? 1 : 0; hit.classList.toggle('on', on);
+  const rest = $('#rest'); if (rest) rest.style.opacity = on ? 0 : 1;
+}
+hit.addEventListener('pointerenter', e => moveBrush(e));
+hit.addEventListener('pointerleave', () => setBrush(false));
+function brushDown(d){ brush.classList.toggle('down', d); brush.querySelector('.sh').style.transform = d ? 'translate(3px,5px)' : 'translate(9px,17px)'; }
+brush.querySelector('.sh').style.transform = 'translate(9px,17px)';
+
+/* ---------- reveal ---------- */
+function setsEqual(a, b){ return a.length === b.length && a.every(x => b.includes(x)); }
+function outline(r, i){
+  const ol = $('#outlines'), ns = 'http://www.w3.org/2000/svg', id = 'clip' + cur + '_' + i;
+  const g = document.createElementNS(ns, 'g');
+  g.innerHTML = `<clipPath id="${id}"><path d="${r.d}" clip-rule="${r.rule || 'nonzero'}"/></clipPath>
+    <path d="${r.d}" fill="none" stroke="${TONE.right.ink}" stroke-width="${phone() ? 4.4 : 5}" stroke-dasharray="7 6" stroke-linecap="butt" clip-path="url(#${id})" opacity=".9"/>`;
+  ol.appendChild(g);
+  if (!instant && !RM) g.animate([{opacity: 0, filter: 'blur(3px)'}, {opacity: 1, filter: 'blur(0px)'}], {duration: 700, easing: EASE, fill: 'both'});
+}
+async function check(){
+  if (locked || revealed) return;
+  const painted = paintedNames(); if (!painted.length) return;
+  const it = ITEMS[cur], asked = it.asked;
+  revealed = true; locked = true; busy = true; setBrush(false);
+  // a second answer to an item (after a jump back) replaces the first, here and in the shell's record
+  rec[it.id] = {kind: setsEqual(painted, asked) ? 'right' : 'wrong', painted: painted.slice()};
+  // the shell's record: exactly what was asked = right; anything else (extra painted, or a part missed) = wrong
+  if (APP) APP.record(STATION, it.id, it.p, rec[it.id].kind);
+  $('#act').disabled = true;
+  document.querySelectorAll('.chip').forEach(c => { c.disabled = true; c.classList.add('off'); });
+  const t = now(); let k = 0;
+  const settle = instant ? -40 : 0;
+  regs.forEach(r => { if (r.painted && r.liftStart == null && t < r.dryStart) r.dryStart = Math.min(r.dryStart, t + .2); });
+  regs.forEach((r, i) => {
+    const want = asked.includes(r.name), has = painted.includes(r.name);
+    if (has){ r.glz = {mode: want ? 1 : 2, start: t + settle + (instant ? 0 : .25 + k * .32)}; k++; }
+  });
+  kick();
+  await pause(250 + k * 320);
+  regs.forEach((r, i) => { if (asked.includes(r.name) && !painted.includes(r.name)) outline(r, i); });
+  await pause(500);
+  showSays(it);
+  mark();
+  actTo(L_NEXT); busy = false;
+}
+function showSays(it){
+  const s = $('#says'); prose(s, it.says);
+  if (phone()) { const c = $('#chips'); c.style.visibility = 'hidden'; }
+  s.getAnimations().forEach(a => a.cancel());
+  if (instant || RM) s.style.opacity = 1;
+  else { s.style.opacity = 1; s.animate([{opacity: 0, filter: 'blur(10px)', transform: 'translateY(4px)'}, {opacity: 1, filter: 'blur(0px)', transform: 'none'}], {duration: 600, easing: EASE}); }
+}
+function actTo(label){
+  const a = $('#act');
+  if (a.textContent !== label) a.textContent = label;
+  a.disabled = false;
+  if (!instant && !RM) a.animate([{opacity: 0, filter: 'blur(6px)'}, {opacity: 1, filter: 'blur(0px)'}], {duration: 500, easing: EASE});
+}
+async function chooseSelf(k){
+  if (locked || revealed) return;
+  const it = ITEMS[cur]; revealed = true; locked = true; busy = true; setBrush(false);
+  rec[it.id] = {kind: 'self', phrase: k, painted: paintedNames()};
+  if (APP) APP.record(STATION, it.id, it.p, 'self', k);
+  $('#act').disabled = true;
+  document.querySelectorAll('.chip').forEach((c, i) => { c.disabled = true; c.classList.toggle('picked', i === k); c.classList.toggle('off', i !== k); });
+  const t = now();
+  regs.forEach(r => { if (r.painted) { r.liftStart = instant ? t - 10 : t; r.liftAt = {x: r.px, y: r.py}; } });
+  kick();
+  await pause(instant ? 0 : 520);
+  const t2 = now();
+  regs.forEach((r, i) => {
+    r.liftStart = null; r.painted = false;
+    if (!it.asked.includes(r.name)) return;
+    paint(i, r.px, r.py, instant ? t2 - 40 : t2);
+    r.glz = {mode: 3, start: instant ? t2 - 40 : t2 - 5};
+  });
+  kick();
+  await pause(700);
+  showSays(it); mark(); actTo(L_NEXT); busy = false;
+}
+
+/* ---------- moving between items ---------- */
+function blurIn(node, delay){
+  node.getAnimations().forEach(a => a.cancel());
+  if (instant || RM){ node.style.opacity = 1; return Promise.resolve(); }
+  node.style.opacity = 1;
+  return node.animate([{opacity: 0, filter: 'blur(10px)'}, {opacity: 1, filter: 'blur(0px)'}], {duration: 600, delay: delay || 0, easing: EASE, fill: 'backwards'}).finished.catch(() => {});
+}
+function blurOut(node, dur){
+  node.getAnimations().forEach(a => a.cancel());
+  if (instant || RM){ node.style.opacity = 0; return Promise.resolve(); }
+  return node.animate([{opacity: getComputedStyle(node).opacity, filter: 'blur(0px)'}, {opacity: 0, filter: 'blur(8px)'}], {duration: dur || 420, easing: EASE, fill: 'forwards'}).finished.then(() => { node.style.opacity = 0; node.getAnimations().forEach(a => a.cancel()); }).catch(() => {});
+}
+function sketchIn(){
+  if (instant || RM) return;
+  const lines = [...document.querySelectorAll('#pencil .ln')], dots = [...document.querySelectorAll('#pencil .dt')];
+  lines.forEach((p, k) => {
+    p.style.strokeDasharray = '1 1';
+    p.animate([{strokeDashoffset: 1}, {strokeDashoffset: 0}], {duration: 1000, delay: 120 + k * 70, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'backwards'});
+  });
+  dots.forEach((d, k) => d.animate([{opacity: 0}, {opacity: .82}], {duration: 400, delay: 600 + k * 22, fill: 'backwards'}));
+  [...document.querySelectorAll('#labels .lb')].forEach((l, k) => l.animate([{opacity: 0, filter: 'blur(4px)'}, {opacity: .92, filter: 'blur(0px)'}], {duration: 500, delay: 700 + k * 28, easing: EASE, fill: 'backwards'}));
+}
+async function go(i){
+  const first = pic === null;
+  locked = true; revealed = false; busy = true; setBrush(false);
+  stroke = null; brushDown(false);   // a jump from the bottom row can come while a finger is still on the paper
+  if (!first){
+    const t = now();
+    regs.forEach(r => { if (r.painted){ r.liftStart = instant ? t - 10 : t; r.liftAt = {x: r.px, y: r.py}; } });
+    kick();
+    await Promise.all([blurOut($('#q')), blurOut($('#cue')), blurOut($('#says')), blurOut($('#pencil'), 600), blurOut($('#labels'), 500), blurOut($('#outlines'), 500)]);
+    await pause(200);
+  }
+  cur = i;
+  const it = ITEMS[i];
+  buildItem(i);
+  ['#pencil', '#labels', '#outlines'].forEach(s => { $(s).getAnimations().forEach(a => a.cancel()); $(s).style.opacity = 1; });
+  prose($('#q'), it.question); prose($('#cue'), it.cue || FX.paintCue);
+  placeHead();
+  const s = $('#says'); s.innerHTML = ''; s.style.opacity = 0;
+  $('#chips').style.visibility = '';
+  document.querySelectorAll('.chip').forEach(c => { c.disabled = false; c.classList.remove('picked', 'off'); });
+  const a = $('#act'); a.textContent = L_CHECK; a.disabled = true;
+  mark(); kick();
+  blurIn($('#q'), 0); blurIn($('#cue'), 140); sketchIn();
+  await pause(first ? 300 : 650);
+  locked = false; busy = false; updateAct();
+}
+async function next(){
+  if (!revealed || finished) return;
+  $('#act').disabled = true;
+  if (cur < ITEMS.length - 1) await go(cur + 1);
+  else finish();
+}
+/* after the last item: no summary here; the shell's card leads to the next station */
+function finish(){
+  if (finished) return;
+  finished = true; locked = true; setBrush(false); mark();
+  const a = $('#act'); a.disabled = true; a.blur();
+  if (!APP) return;
+  const veil = APP.finish(STATION), pill = veil && veil.querySelector('a');
+  if (pill) pill.focus({preventScroll: true});
+}
+$('#act').addEventListener('click', () => revealed ? next() : check());
+
+/* ======================================================================
+   Layout on every size, the hooks, and the start
+   ====================================================================== */
+function layoutAll(){
+  const keep = regs.map(r => ({name: r.name, painted: r.painted && r.liftStart == null, glz: r.glz}));
+  layoutWork(); drawTable();
+  // on the phone the says line takes the chips' place after a reveal (showSays); keep that true across a resize or rotation
+  $('#chips').style.visibility = revealed && phone() ? 'hidden' : '';
+  if (pic){
+    buildItem(cur); placeHead();
+    const t = now();
+    keep.forEach(k => {
+      const i = regs.findIndex(r => r.name === k.name); if (i < 0 || !k.painted) return;
+      paint(i, regs[i].px, regs[i].py, t - 30); if (k.glz) regs[i].glz = {mode: k.glz.mode, start: t - 20};
+    });
+    if (revealed){ const it = ITEMS[cur]; if (rec[it.id] && rec[it.id].kind !== 'self') regs.forEach((r, i) => { if (it.asked.includes(r.name) && !rec[it.id].painted.includes(r.name)){ const was = instant; instant = true; outline(r, i); instant = was; } }); }
+    kick();
+  }
+}
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(layoutAll, 140); });
+
+function clientPt(name){ const r = regs.find(z => z.name === name), b = hit.getBoundingClientRect(); return r && {x: b.left + r.px, y: b.top + r.py}; }
+async function paintNames(names, instantly){
+  const t = now();
+  names.forEach(nm => { const i = regs.findIndex(r => r.name === nm); if (i >= 0) paint(i, regs[i].px, regs[i].py, instantly ? t - 30 : t); });
+}
+// a hook's earlier items count as painted as asked; they go to the shell too, so the bottom row shows them as the
+// swatches did (applyState runs only under ?state=, where the shell stores nothing)
+function earlier(it){
+  rec[it.id] = {kind: 'right', painted: it.asked.slice()};
+  if (APP && APP.driven) APP.record(STATION, it.id, it.p, 'right');
+}
+async function applyState(st){
+  instant = true;
+  try {
+    if (st === 'finish'){  // the last item, painted as asked and revealed, then the shell's card to the next station
+      const last = ITEMS.length - 1;
+      ITEMS.slice(0, last).forEach(earlier);
+      pic = null; await go(last);
+      await paintNames(ITEMS[last].asked, true); await check();
+      await wait(450); finish(); return;
+    }
+    const m = /^(p\d+)(?:-(right|extra|missed|self|painted))?$/.exec(st || '');
+    if (!m) return;
+    const i = ITEMS.findIndex(x => x.id === m[1]); if (i < 0) return;
+    for (let k = 0; k < i; k++) earlier(ITEMS[k]);
+    pic = null; await go(i);
+    const it = ITEMS[i], all = regs.map(r => r.name), others = all.filter(n => !it.asked.includes(n));
+    if (m[2] === 'painted' || m[2] === 'right') await paintNames(it.asked, true);
+    if (m[2] === 'extra') await paintNames(it.asked.concat(others.slice(0, 1)), true);
+    if (m[2] === 'missed') await paintNames(it.asked.length > 1 ? it.asked.slice(0, -1) : others.slice(0, 1), true);
+    if (['right', 'extra', 'missed'].includes(m[2])) await check();
+    if (m[2] === 'self') await chooseSelf(1);
+  } finally { instant = false; kick(); }
+}
+
+window.__paint = {
+  get index(){ return cur; }, get revealed(){ return revealed; }, get locked(){ return locked; }, get busy(){ return busy; }, get finished(){ return finished; }, count: ITEMS.length,
+  get rec(){ return JSON.parse(JSON.stringify(rec)); },
+  regions: () => { const b = hit.getBoundingClientRect(); return regs.map(r => ({name: r.name, x: b.left + r.px, y: b.top + r.py, cx: b.left + r.cx, cy: b.top + r.cy, painted: r.painted && r.liftStart == null, box: [b.left + r.x0, b.top + r.y0, b.left + r.x1, b.top + r.y1]})); },
+  point: clientPt, paper: () => hit.getBoundingClientRect().toJSON(),
+  go: i => { pic = pic || {}; return go(i); }, paint: names => paintNames(names, false), check, self: chooseSelf, next, finish, applyState,
+  setInstant: v => { instant = !!v; }, time: now, moving: () => moving(now())
+};
+
+async function boot(){
+  try { await document.fonts.ready; } catch(_){}
+  layoutWork(); drawTable();
+  const st = Q.get('state') || 'start';
+  if (st !== 'start') await applyState(st);
+  else await go(0);
+  document.body.dataset.ready = '1';
+}
+boot();
+})();
+</script>
+</body>
+</html>

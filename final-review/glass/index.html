@@ -1,0 +1,1568 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Find the correct solution</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script src="../content.js?v=1207"></script>
+<link rel="stylesheet" href="../app.css?v=1207">
+<script src="../app.js?v=1207"></script>
+<style>
+:root{
+  --page:#12171e; --ink:#eef2f6; --light:#ecd9a6;
+  --ink2:rgba(238,242,246,.66); --ink3:rgba(238,242,246,.5); --hair:rgba(238,242,246,.12);
+  --glass:rgba(29,35,44,.56);
+  --dark:rgba(34,26,14,.84); --dark2:rgba(34,26,14,.62);
+  --ease:cubic-bezier(.65,0,.35,1);
+  /* right / wrong: filled in from FX.tone at start */
+  --r-ink:#2f7f6f; --r-glow:#8fd9c2; --r-lf:#dcf1e5; --r-glow-a:rgba(143,217,194,.6); --r-cast:rgba(143,217,194,.2);
+  --w-ink:#b4553d; --w-glow:#f2a488; --w-hb:#f6d3c6; --w-hs:#e29a80; --w-flat:#f0b8a4; --w-glow-a:rgba(242,164,136,.5); --w-cast:rgba(242,164,136,.18);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--page);color:var(--ink);overflow:hidden}
+body{font-family:Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+button{font:inherit;color:inherit}
+.nw{display:inline-block;white-space:nowrap}
+.katex{font-size:1.05em}
+
+/* ---------- the room ---------- */
+#bg,#air{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#bg{z-index:0;transition:opacity 1.4s var(--ease)}
+#air{z-index:3}
+#room{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(130% 95% at 50% 46%,transparent 35%,rgba(5,7,10,.62) 100%)}
+#dim{position:fixed;inset:0;z-index:1;pointer-events:none;background:rgba(6,8,12,.34);opacity:0;transition:opacity 1.4s var(--ease)}
+body.lit #bg{opacity:.62}
+body.lit #dim{opacity:1}
+
+/* ---------- top: the station strip; bottom: the row of twelve (both from ../app.js) ---------- */
+/* The twelve marks that sat here (grouped by section, with a hover label) were replaced on 2026-12-07 by the
+   shell's bottom row (FXApp.parts), which does the same job on every station. The station strip (FXApp.strip)
+   keeps the top left alone; placed in layout(). Its four links take clicks (pointer-events left on). */
+#fxst{position:fixed;z-index:21;left:28px;top:14px}
+/* the section of the current problem: a small eyebrow above the question, at every size (on the desktop it was
+   the marks' group label; this is the phone's eyebrow rule, now used everywhere) */
+#secname{font:400 14px/1.2 "Geist Mono",monospace;color:var(--ink3);letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}
+
+/* ---------- the question and the cue ---------- */
+#qrow{display:flex;gap:48px;align-items:center}
+#qwrap{position:fixed;z-index:6;left:0;top:86px;transition:opacity .45s var(--ease),filter .45s var(--ease)}
+#qwrap.out{opacity:0;filter:blur(10px)}
+#qtext{flex:1;min-width:0;font:300 30px/1.24 Newsreader,serif;letter-spacing:-.006em;color:var(--ink);font-variation-settings:"opsz" 40}
+#qtext.long{font-size:27px}
+body.short #qtext{font-size:26px}
+body.short #qtext.long{font-size:24px}
+#cue{margin-top:14px;transition:opacity .6s var(--ease),filter .6s var(--ease)}
+#cue1{font:300 21px/1.35 Newsreader,serif;color:var(--ink2);position:relative;min-height:1.35em}
+#cue2{font:400 14px/1.45 Geist,sans-serif;color:var(--ink3);margin-top:3px;opacity:0;filter:blur(6px);transition:opacity .9s var(--ease),filter .9s var(--ease)}
+#cue2.on{opacity:1;filter:blur(0)}
+body.short #cue{margin-top:8px}
+body.short #cue1{font-size:19px}
+#cue1 .ghost{visibility:hidden}
+#cue1 .typing{position:absolute;left:0;top:0;right:0}
+#cue1 .caret{display:inline-block;width:1px;height:1em;background:var(--ink3);vertical-align:-2px;margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#exhibit{flex:none}
+#exhibit:empty{display:none}
+table.ex{border-collapse:collapse;font:400 15px/1 Geist,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+table.ex th,table.ex td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--hair)}
+table.ex th{font-weight:400;color:var(--ink2)}
+table.ex tr:first-child th{color:var(--ink3)}
+table.ex tr:last-child td,table.ex tr:last-child th{border-bottom:0}
+table.ex th:first-child{text-align:left;padding-left:0}
+table.ex.px td{text-align:center;padding:9px 10px}
+table.ex.px th{text-align:left}
+table.ex.px .katex{font-size:1.12em}
+table.ex.px tr+tr td .katex{font-size:1.5em}
+.excurve{position:relative;width:230px;height:104px}
+.excurve svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.lab{position:absolute;transform:translate(-50%,-50%);font:400 15px/1 "KaTeX_Main",Newsreader,serif;white-space:nowrap}
+.excurve .lab{color:var(--ink2)}
+
+/* ---------- the light table ---------- */
+#spill{position:fixed;z-index:1;pointer-events:none;border-radius:50%;
+  transition:left .8s var(--ease),top .8s var(--ease),width .8s var(--ease),height .8s var(--ease),opacity 1.4s var(--ease);
+  animation:breathe 11s ease-in-out infinite}
+#spill i{position:absolute;inset:0;border-radius:50%;transition:opacity 1.2s var(--ease)}
+#spill .s0{background:radial-gradient(closest-side,rgba(236,217,166,.17),rgba(236,217,166,.06) 52%,transparent 100%)}
+#spill .sr{background:radial-gradient(closest-side,rgba(143,217,194,.15),rgba(143,217,194,.05) 52%,transparent 100%);opacity:0}
+#spill .sw{background:radial-gradient(closest-side,rgba(242,164,136,.14),rgba(242,164,136,.05) 52%,transparent 100%);opacity:0}
+body.tr #spill .sr,body.tw #spill .sw{opacity:1}
+body.tr #spill .s0,body.tw #spill .s0{opacity:.45}
+@keyframes breathe{0%,100%{opacity:.82;transform:scale(1)}50%{opacity:1;transform:scale(1.025)}}
+#lt{position:fixed;z-index:2;border-radius:4px;
+  transition:left .8s var(--ease),top .8s var(--ease),width .8s var(--ease),height .8s var(--ease)}
+#lt .s{position:absolute;inset:0;border-radius:4px;pointer-events:none}
+#lt .s0{background:radial-gradient(115% 135% at 50% 42%,#d6c9ab 0%,#ae9f83 34%,#837865 68%,#5b5348 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,238,200,.20),inset 0 0 70px rgba(30,24,14,.28),0 0 90px -16px rgba(236,217,166,.38),0 0 220px -40px rgba(236,217,166,.22);
+  animation:hum 9s ease-in-out infinite}
+#lt .s1{background:radial-gradient(115% 135% at 50% 42%,#f5ecd3 0%,#e6d8b5 38%,#cbbb96 72%,#a99a7c 100%);opacity:0;
+  box-shadow:inset 0 0 0 1px rgba(255,246,222,.5),inset 0 0 80px rgba(120,96,50,.22),0 0 120px -10px rgba(236,217,166,.5),0 0 300px -30px rgba(236,217,166,.3);
+  transition:opacity 1.3s var(--ease)}
+/* the table's own glow takes a faint cast: green for the right working, rose for a wrong one */
+#lt .cast-r,#lt .cast-w{opacity:0;transition:opacity 1.3s var(--ease)}
+#lt .cast-r{background:radial-gradient(115% 135% at 50% 42%,#f1f3e3 0%,#dfe8d3 38%,#c0cfb6 72%,#9fb09b 100%);
+  box-shadow:inset 0 0 0 1px rgba(214,244,228,.5),inset 0 0 80px rgba(40,90,72,.18),0 0 120px -10px rgba(143,217,194,.46),0 0 300px -30px rgba(143,217,194,.26)}
+#lt .cast-w{background:radial-gradient(115% 135% at 50% 42%,#f7e8dc 0%,#eed6c6 38%,#d8b7a5 72%,#b79584 100%);
+  box-shadow:inset 0 0 0 1px rgba(250,222,208,.5),inset 0 0 80px rgba(110,50,36,.18),0 0 120px -10px rgba(242,164,136,.44),0 0 300px -30px rgba(242,164,136,.24)}
+body.lit.tr #lt .cast-r{opacity:.8}
+body.lit.tw #lt .cast-w{opacity:.8}
+#lt .s2{opacity:.5;mix-blend-mode:soft-light;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .45  0 0 0 0 .35  0 0 0 .55 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
+#lt .s3{background:linear-gradient(180deg,rgba(255,255,255,.10),transparent 18%,transparent 82%,rgba(0,0,0,.08))}
+#lt.hover .s0{filter:brightness(1.12)}
+body.lit #lt .s1{opacity:1}
+@keyframes hum{0%,100%{filter:brightness(1)}50%{filter:brightness(1.05)}}
+
+#pic{position:absolute;opacity:.2;filter:blur(1.2px);transition:opacity 1s var(--ease) .25s,filter 1s var(--ease) .25s}
+body.lit #pic{opacity:1;filter:blur(0)}
+/* at rest the picture waits faintly under the glass; nothing that answers the question shows until a sheet is on the light */
+body:not(.lit) #pic .ask,body:not(.lit) #pic .dash,body:not(.lit) #pic .tbloom,body:not(.lit) #pic .bloom,
+body:not(.lit) #pic .litb,body:not(.lit) #pic .litf,body:not(.lit) #pic .lite,body:not(.lit) #pic .lite2,
+body:not(.lit) #pic .x2,body:not(.lit) #pic .ll,body:not(.lit) #pic .vsum{opacity:0!important}
+.pic{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--dark)}
+.pic.t-right{--lf:var(--r-lf);--lb:var(--r-glow);--lbo:.85;--le:var(--r-ink);--ld:none;--tink:var(--r-ink)}
+.pic.t-wrong{--lf:url(#gw-hatch);--lb:var(--w-glow);--lbo:.6;--le:var(--w-ink);--ld:5 4;--tink:var(--w-ink)}
+.pic.t-neutral{--lf:#fffaeb;--lb:#ffd98c;--lbo:.95;--le:rgba(34,26,14,0);--ld:none;--tink:var(--dark)}
+.stage{position:relative;flex:none}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.pic .lab{color:var(--dark);font-size:17px}
+.pic .lab.pl{font-size:23px}
+.pic .lab.sm{font-size:15px;color:var(--dark2)}
+.pic .lab.mono{font:400 14px/1 "Geist Mono",monospace;letter-spacing:.01em}
+.pic .ll{color:var(--tink);transition:opacity .8s var(--ease),left .9s var(--ease),top .9s var(--ease),color .6s}
+.pic .film{fill:rgba(74,56,26,.13);stroke:none}
+.pic .grid{stroke:rgba(74,56,26,.10);stroke-width:1;fill:none;vector-effect:non-scaling-stroke}
+.pic .ink{stroke:var(--dark);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.pic .ink.thin{stroke-width:1.1;stroke:var(--dark2)}
+.pic .inkf{fill:var(--dark);stroke:none}
+.pic .ghost{fill:none;stroke:rgba(34,26,14,.38);stroke-width:1;stroke-dasharray:2 3}
+.pic .ask{fill:none;stroke:rgba(34,26,14,.78);stroke-width:1.6;stroke-dasharray:6 5;vector-effect:non-scaling-stroke;transition:opacity .9s var(--ease)}
+/* lit regions: a bloom under, the fill, and the edge over the ink (solid when right, broken when wrong) */
+.pic .litb{fill:var(--lb);filter:blur(8px);opacity:0;transition:opacity .8s var(--ease),fill .6s}
+.pic .litf{fill:var(--lf);opacity:0;transition:opacity .8s var(--ease)}
+.pic .lite,.pic .lite2{fill:none;stroke:var(--le);stroke-width:1.7;stroke-dasharray:var(--ld);vector-effect:non-scaling-stroke;opacity:0;transition:opacity .8s var(--ease)}
+.pic .lite.sm{stroke-width:1.4}
+.pic.t-wrong .lite.sm{stroke-dasharray:3 2.5}
+.pic.t-wrong .litf.flat{fill:var(--w-flat)}
+.pic .top .litf{stroke:none}
+.pic .litb.on{opacity:var(--lbo)}
+.pic .litf.on,.pic .lite.on,.pic .lite2.on2{opacity:1}
+.pic .stroke-lit{stroke:var(--le);fill:none;stroke-width:1.7;vector-effect:non-scaling-stroke}
+.pic .move{transition:transform .9s var(--ease),opacity .8s var(--ease)}
+.pic .bloom{opacity:0;fill:var(--lb);filter:blur(14px);transition:opacity 1.2s var(--ease)}
+.pic.merged .bloom{opacity:.85;animation:bloom 2.4s var(--ease) 1}
+.pic.merged .ask{opacity:.32}
+@keyframes bloom{0%{opacity:0}35%{opacity:1;filter:blur(16px) brightness(1.2)}100%{opacity:.85}}
+.vsum{font:300 28px/1 Newsreader,serif;color:var(--tink);margin-top:6px;min-height:30px;transition:opacity .6s,color .6s}
+.vsum .katex{font-size:1em}
+.x2{font:400 15px/1 "KaTeX_Main",serif;color:var(--tink);opacity:0;transition:opacity .6s}
+.x2.on{opacity:1}
+/* table picture */
+.tpic{position:relative;isolation:isolate}
+.tpic table{border-collapse:separate;border-spacing:0;font:400 16px/1 "KaTeX_Main",Newsreader,serif;color:var(--dark)}
+.tpic th,.tpic td{padding:10px 14px;text-align:right;position:relative;transition:background .9s var(--ease),box-shadow .9s var(--ease),outline-color .6s}
+.tpic th{font:italic 300 17px/1 Newsreader,serif;color:var(--dark2);white-space:nowrap}
+.tpic th:first-child{text-align:left}
+.tpic tr+tr td,.tpic tr+tr th{border-top:1px solid rgba(34,26,14,.16)}
+.tpic td{background:rgba(74,56,26,.08);outline:1.6px solid transparent;outline-offset:-3px}
+.tpic td.num::after{content:"";position:absolute;inset:4px;border:1.6px solid var(--dark);border-radius:2px;pointer-events:none}
+.pic.t-neutral .tpic td.on{background:#fffaeb;box-shadow:0 0 16px 3px rgba(255,214,130,.85)}
+.pic.t-right .tpic td.on{background:var(--r-lf);box-shadow:0 0 16px 3px var(--r-glow-a);outline:1.6px solid var(--r-ink)}
+.pic.t-wrong .tpic td.on{background:repeating-linear-gradient(135deg,var(--w-hb) 0 4.2px,var(--w-hs) 4.2px 6.6px);box-shadow:0 0 14px 2px var(--w-glow-a);outline:1.6px dashed var(--w-ink)}
+.tpic .dash{position:absolute;border:1.6px dashed rgba(34,26,14,.78);border-radius:3px;pointer-events:none;transition:opacity .9s}
+.tpic.merged .dash{opacity:.32}
+.tpic .tbloom{position:absolute;z-index:-1;pointer-events:none;border-radius:6px;background:var(--lb);filter:blur(14px);opacity:0;transition:opacity 1.2s}
+.tpic.merged .tbloom{opacity:.7;animation:bloom 2.4s var(--ease) 1}
+/* deck */
+.pic .kg{font:400 14px "KaTeX_Main",Newsreader,serif;fill:var(--dark)}
+/* years (the hiking club): the members as faint dots in the table's ink, and the handle the student drags.
+   This picture is worked at rest, so it is not faded then (#pic.live); what answers the question stays hidden. */
+body:not(.lit) #pic.live{opacity:1;filter:none}
+.pic .mb{fill:var(--dark);opacity:0;transform:translateX(-7px);transition:opacity .45s var(--ease)}
+.pic .mb.on{opacity:.34;transform:none;transition:opacity .6s var(--ease),transform .6s cubic-bezier(.2,.7,.2,1)}
+.pic .mb.gone{transform:none}
+.pic .hd{position:absolute;z-index:2;transform:translateX(-50%);border-radius:999px;cursor:grab;touch-action:none;outline:none;
+  -webkit-tap-highlight-color:transparent;background:rgba(255,250,236,.42);
+  box-shadow:inset 0 0 0 1.3px rgba(34,26,14,.62),0 4px 12px -6px rgba(34,26,14,.55);
+  transition:left .22s var(--ease),opacity .6s var(--ease),background .4s,box-shadow .4s}
+.pic .hd::before{content:"";position:absolute;inset:-8px -15px}         /* a hit area wider than the thin handle */
+.pic .hd:hover{background:rgba(255,252,242,.72)}
+.pic .hd:focus-visible{box-shadow:inset 0 0 0 1.3px rgba(34,26,14,.62),0 0 0 3px rgba(34,26,14,.22)}
+.pic .stage.drag .hd{cursor:grabbing;background:rgba(255,252,242,.72)}
+.pic .stage.drag .hd,.pic .stage.drag .hl{transition:none}
+/* held while a working is on the light: on the scale the lit marker stands in its place; off the scale it waits,
+   faint, at the end of the line beside the arrow */
+.pic .hd.held{pointer-events:none;cursor:default;opacity:0;background:transparent}
+.pic .hd.held.end{opacity:1;box-shadow:inset 0 0 0 1.3px rgba(34,26,14,.34)}
+.pic .hl{color:var(--tink);transition:opacity .6s var(--ease),left .22s var(--ease),top .22s var(--ease);pointer-events:none}
+/* onto and off the light the handle glides with the lit marker (.9s); a step of the student's is quick */
+.pic .stage.glide .hd{transition:left .9s var(--ease),opacity .6s var(--ease),background .4s,box-shadow .4s}
+.pic .stage.glide .hl{transition:opacity .6s var(--ease),left .9s var(--ease),top .9s var(--ease)}
+body.lit #pic .hl{opacity:0}
+.pic .lab.tk{transition:opacity .3s}
+.pic .lab.tk.under{opacity:.12}
+
+/* ---------- found / why ---------- */
+#cap{position:fixed;z-index:6;text-align:center;pointer-events:none}
+#found{font:300 23px/1.3 Newsreader,serif;color:var(--ink);opacity:0;filter:blur(8px);transform:translateY(4px);transition:opacity .8s var(--ease),filter .8s var(--ease),transform .8s var(--ease),color .6s}
+#found::before{content:"";display:block;width:44px;height:0;margin:0 auto 10px;border-top:2px solid transparent;transition:border-color .6s}
+#found.tr{color:var(--r-glow)}
+#found.tw{color:var(--w-glow)}
+#found.tr::before{border-top:2px solid var(--r-glow)}
+#found.tw::before{border-top:2px dashed var(--w-glow)}
+#why{font:300 19px/1.4 Newsreader,serif;color:rgba(238,242,246,.8);margin-top:8px;opacity:0;filter:blur(8px);transition:opacity .9s var(--ease),filter .9s var(--ease)}
+#found.on,#why.on{opacity:1;filter:blur(0);transform:none}
+#capm{position:fixed;left:-9999px;top:0;visibility:hidden;text-align:center}
+#capm .f{font:300 23px/1.3 Newsreader,serif;padding-top:12px}
+#capm .y{font:300 19px/1.4 Newsreader,serif;margin-top:8px}
+
+/* ---------- self-report chips and the next pill ---------- */
+#chips{position:fixed;z-index:7;display:flex;flex-direction:column;gap:8px;transition:opacity .6s}
+.chip{font:400 14px/1.3 Geist,sans-serif;color:var(--ink2);text-align:left;padding:11px 14px 12px;cursor:pointer;
+  background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.15);backdrop-filter:blur(22px) saturate(1.15);
+  border:1px solid var(--hair);border-radius:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05);transition:color .5s,border-color .5s,background .5s,box-shadow .5s}
+.chip:hover{color:var(--ink)}
+.chip.on{color:var(--ink);border-color:rgba(236,217,166,.42);background:rgba(236,217,166,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 26px -8px rgba(236,217,166,.4)}
+#next{position:fixed;z-index:7;font:500 14px/1 Geist,sans-serif;color:#1a1d22;background:rgba(238,242,246,.92);border:0;border-radius:999px;
+  padding:12px 22px 13px;cursor:pointer;box-shadow:0 10px 30px -12px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.6);
+  opacity:0;filter:blur(8px);transform:translateY(6px);pointer-events:none;transition:opacity .7s var(--ease),filter .7s var(--ease),transform .7s var(--ease),background .3s}
+#next.on{opacity:1;filter:blur(0);transform:none;pointer-events:auto}
+#next:hover{background:#fff}
+
+/* ---------- glass sheets ---------- */
+#sheets{position:fixed;inset:0;z-index:10;pointer-events:none}
+.sheet{position:absolute;left:0;top:0;padding:20px 24px 22px;border-radius:4px;pointer-events:auto;touch-action:none;cursor:grab;
+  user-select:none;-webkit-user-select:none;will-change:transform;
+  background:linear-gradient(172deg,rgba(255,255,255,.10),rgba(255,255,255,.05) 38%,rgba(255,255,255,.065));
+  -webkit-backdrop-filter:blur(12px) saturate(1.12);backdrop-filter:blur(12px) saturate(1.12);
+  border:1px solid rgba(255,255,255,.13);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(255,255,255,.04),0 30px 60px -36px rgba(0,0,0,.85);
+  color:#f2e9d6;font:300 17px/1.42 Newsreader,serif;font-variation-settings:"opsz" 18;
+  transition:background .7s var(--ease),color .7s var(--ease),border-color .7s,box-shadow .7s,opacity .5s}
+.sheet::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(70% 90% at var(--sx,50%) var(--sy,0%),rgba(255,236,196,calc(var(--near,0) * .22)),transparent 70%),linear-gradient(118deg,transparent 28%,rgba(255,255,255,.045) 40%,rgba(255,255,255,.015) 52%,transparent 60%)}
+.sheet::after{content:"";position:absolute;left:6px;right:6px;top:0;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.5) 30%,rgba(255,255,255,.5) 70%,transparent)}
+.sheet .edge{position:absolute;inset:-1px;border-radius:5px;pointer-events:none;border:1.6px solid transparent;opacity:0;transition:opacity .8s var(--ease),border-color .6s,box-shadow .8s}
+.sheet.onlight.tr .edge{opacity:1;border:1.6px solid var(--r-ink);box-shadow:0 0 22px -4px var(--r-glow-a),inset 0 0 18px -8px var(--r-glow-a)}
+.sheet.onlight.tw .edge{opacity:1;border:1.6px dashed var(--w-ink);box-shadow:0 0 18px -6px var(--w-glow-a)}
+.sheet.lift{cursor:grabbing;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 44px 80px -36px rgba(0,0,0,.9)}
+.sheet.over{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(172deg,rgba(255,255,255,.06),rgba(255,255,255,.025))}
+.ln{position:relative;display:flex;align-items:center;padding:2px 0;transition:transform .6s var(--ease),color .6s var(--ease),opacity .6s var(--ease),text-shadow .6s}
+.ln>div{min-width:0}
+.ln.frac{padding:7px 0 5px}
+body.phone .ln.frac{padding:5px 0 3px}
+.ln.wrap .nw{white-space:normal;display:inline}
+.ln.fuse{color:#fffaf0;text-shadow:0 0 12px rgba(255,236,200,.35)}
+.ln.hide{opacity:0}
+.ln.dt{color:#ecc08c;opacity:.95}
+.ln.db{color:#9cc0e2;opacity:.95}
+.ln.pulse{animation:pulse 1.5s var(--ease) .45s 1}
+@keyframes pulse{0%{filter:none}40%{filter:drop-shadow(0 0 7px rgba(236,217,166,.55)) brightness(1.3)}100%{filter:none}}
+.sheet.onlight{color:rgba(30,23,12,.9);border-color:rgba(60,44,18,.20);
+  background:linear-gradient(172deg,rgba(255,252,240,.34),rgba(255,248,228,.18));
+  -webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 14px 34px -20px rgba(60,40,10,.55)}
+.sheet.onlight::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.8) 30%,rgba(255,255,255,.8) 70%,transparent)}
+
+/* ---------- phone ---------- */
+body.phone #secname{margin-bottom:7px}
+body.phone #qrow{flex-direction:column;align-items:stretch;gap:10px}
+body.phone #qtext,body.phone #qtext.long{font-size:19px;line-height:1.3}
+body.phone #cue{margin-top:8px}
+body.phone #cue1{font-size:17px}
+body.phone #cue2{font-size:14px;line-height:1.4}
+body.phone.plit #cue,body.phone.plit #exhibit{display:none}
+body.phone.plit #qtext,body.phone.plit #qtext.long{font-size:16.5px;line-height:1.28}
+body.phone table.ex{font-size:14px}
+body.phone table.ex th,body.phone table.ex td{padding:5px 8px}
+body.phone table.ex.px td{padding:5px 7px}
+body.phone .excurve{width:180px;height:74px}
+body.phone .excurve .lab{font-size:14px}
+body.phone #exhibit{align-self:flex-start}
+body.phone .sheet{padding:10px 14px 11px;font-size:15.5px}
+body.phone #found{font-size:19px}
+body.phone #found::before{margin-bottom:7px}
+body.phone #why{font-size:17px;margin-top:4px}
+body.phone #capm .f{font-size:19px;padding-top:9px}
+body.phone #capm .y{font-size:17px;margin-top:4px}
+body.phone #chips{flex-direction:row;gap:6px}
+body.phone .chip{flex:1;padding:8px 9px 9px;font-size:14px;line-height:1.2;min-height:52px}
+body.phone .pic .lab{font-size:15px}
+body.phone .pic .lab.pl{font-size:18px}
+body.phone .pic .lab.sm{font-size:14px}
+body.phone .pic .lab.mono{font-size:14px}
+body.phone .vsum{font-size:22px;min-height:24px;margin-top:2px}
+body.phone .tpic table{font-size:15px}
+body.phone .tpic th{font-size:15px}
+body.phone .tpic th,body.phone .tpic td{padding:6px 7px}
+
+/* ---------- still / reduced motion ---------- */
+html.still *,html.still *::before,html.still *::after{animation:none!important}
+html.still #cue1 .caret{display:none}
+html.still *,html.still *::before,html.still *::after{transition:none!important}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important}
+  .pic .mb,.pic .hd,.pic .hl{transition:none!important}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs>
+  <pattern id="gw-hatch" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)">
+    <rect width="7" height="7" fill="#f6d3c6" class="hb"/><rect width="2.1" height="7" fill="#e29a80" class="hs"/>
+  </pattern>
+</defs></svg>
+<canvas id="bg"></canvas>
+<div id="room"></div>
+<div id="dim"></div>
+<div id="spill"><i class="s0"></i><i class="sr"></i><i class="sw"></i></div>
+<div id="lt"><div class="s s0"></div><div class="s s1"></div><div class="s cast-r"></div><div class="s cast-w"></div><div class="s s2"></div><div class="s s3"></div><div id="pic"></div></div>
+<canvas id="air"></canvas>
+<div id="fxst"></div>
+<div id="qwrap"><div id="secname"></div><div id="qrow"><div id="qtext"></div><div id="exhibit"></div></div><div id="cue"><div id="cue1"></div><div id="cue2"></div></div></div>
+<div id="cap"><div id="found"></div><div id="why"></div></div>
+<div id="capm" aria-hidden="true"><div class="f"></div><div class="y"></div></div>
+<div id="chips"></div>
+<button id="next" type="button">Next</button>
+<div id="sheets"></div>
+
+<script>
+(function(){
+"use strict";
+const FX = window.FX, G = FX.glass, PROB = FX.problems, SR = FX.selfReport, TONE = FX.tone, SECS = FX.sections;
+const Q = new URLSearchParams(location.search);
+const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const STILL = Q.get('still') === '1';
+const STATE = Q.get('state') || 'start';
+if (STILL) document.documentElement.classList.add('still');
+
+// the one label this render adds (not in content.js): listed in the report
+const NEXT = "Next";
+
+const $ = s => document.querySelector(s);
+function el(tag, cls, html){ const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+const money = s => String(s).replace(/\\\$/g, '$');
+function tex(node){
+  node.innerHTML = money(node.innerHTML);
+  if (window.renderMathInElement) renderMathInElement(node, {delimiters:[{left:'\\(', right:'\\)', display:false}], throwOnError:false});
+  node.querySelectorAll('.katex').forEach(k => { if (!k.parentNode.classList || !k.parentNode.classList.contains('nw')) { const w = el('span','nw'); k.parentNode.insertBefore(w, k); w.appendChild(k); } });
+  return node;
+}
+function km(s){ return '<span class="nw">' + katex.renderToString(s, {throwOnError:false}) + '</span>'; }
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const f2 = v => (Math.round(v*100)/100).toFixed(2);
+
+/* ---------------- the colour language, from FX.tone ---------------- */
+function hex(h){ h = h.replace('#',''); return [0,2,4].map(i => parseInt(h.slice(i, i+2), 16)); }
+function mix(a, b, t){ const A = hex(a), B = hex(b); return '#' + A.map((v, i) => Math.round(v + (B[i]-v)*t).toString(16).padStart(2,'0')).join(''); }
+function rgba(h, a){ const c = hex(h); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+(function setTone(){
+  const r = TONE.right, w = TONE.wrong, st = document.documentElement.style;
+  st.setProperty('--r-ink', r.ink); st.setProperty('--r-glow', r.glow); st.setProperty('--r-lf', mix(r.marker, '#ffffff', .3));
+  st.setProperty('--r-glow-a', rgba(r.glow, .6)); st.setProperty('--r-cast', rgba(r.glow, .2));
+  const hb = mix(w.marker, '#ffffff', .2), hs = mix(w.glow, w.ink, .22);
+  st.setProperty('--w-flat', mix(w.marker, w.glow, .45));
+  st.setProperty('--w-ink', w.ink); st.setProperty('--w-glow', w.glow); st.setProperty('--w-hb', hb); st.setProperty('--w-hs', hs);
+  st.setProperty('--w-glow-a', rgba(w.glow, .5)); st.setProperty('--w-cast', rgba(w.glow, .18));
+  document.querySelector('#gw-hatch .hb').setAttribute('fill', hb); document.querySelector('#gw-hatch .hs').setAttribute('fill', hs);
+})();
+
+/* ---------------- state ---------------- */
+const S = {
+  p: 0,
+  // out: what was recorded for the summary ("right" | "wrong" | "self"), phrase: the chip's index
+  rec: G.map(() => ({ out: null, phrase: null, report: null, light: null, lightTone: null, laid: false })),
+  sheets: [], onLight: null, tone: null, pair: null, finished: false, typed: false,
+  phone: false, order: [0,1,2], z: 20, pic: null
+};
+let L = {};
+const sectionOf = i => PROB[G[i].p].section;
+
+/* ---------------- the station strip (top left) and the row of twelve (bottom), from the shared shell ---------------- */
+// The row replaces this page's own twelve marks (2026-12-07). Its squares are set apart in runs of consecutive
+// problems from the same section of the final, as the marks were grouped: [3,2,1,3,1,2].
+const fxst = $('#fxst');
+if (window.FXApp) fxst.appendChild(FXApp.strip('glass'));
+const runs = []; G.forEach((g, i) => { if (i && sectionOf(i) === sectionOf(i - 1)) runs[runs.length - 1]++; else runs.push(1); });
+// a press while the page is between problems is not lost: go() lets the latest press win
+const row = window.FXApp ? FXApp.parts('glass', G.map(g => ({ id: g.id, p: g.p })), i => go(i), { groups: runs }) : null;
+const roomNow = () => window.FXApp ? FXApp.partsRoom() : 0;
+$('#next').textContent = NEXT;
+// after the twelfth problem the same pill ends the station: the shell's card leads to the summary page
+$('#next').addEventListener('click', () => { if (S.p < G.length - 1) go(S.p + 1); else finishStation(); });
+SR.forEach((t, i) => {
+  const c = el('button', 'chip', t); c.type = 'button';
+  c.addEventListener('click', () => report(i));
+  $('#chips').appendChild(c);
+});
+// the row colours each square itself from what FXApp.record holds; here it only learns which problem is current
+function updateNav(){
+  if (row) row.set(S.p);
+  [...$('#chips').children].forEach((c, i) => c.classList.toggle('on', S.rec[S.p].report === i));
+  updateNavNext();
+}
+
+/* ---------------- what is recorded for the app's summary (FXApp.record) ---------------- */
+// The answer is the first sheet the student puts on the light: that is the commit, and it reveals the
+// right working. A sheet put on the light after that (or after a chip, which also reveals it) is looking,
+// not answering, and is not recorded. Laying one sheet over another records nothing. A chip records
+// "self" with its index, and a later chip, or a chip after a sheet, replaces what was recorded.
+// A reload starts the page afresh; a new answer then overwrites the stored one.
+function commit(i, out, phrase){
+  const r = S.rec[i], g = G[i];
+  r.out = out; r.phrase = out === 'self' ? phrase : null;
+  if (window.FXApp) FXApp.record('glass', g.id, g.p, out, r.phrase);
+}
+function finishStation(){
+  if (S.finished) return;
+  S.finished = true;
+  if (S.pair) { unpair(); placeAll(); }
+  if (window.FXApp) FXApp.finish('glass');
+}
+
+/* ---------------- question, exhibit, cue ---------------- */
+function exhibit(g){
+  const pc = g.picture;
+  if (pc.kind === 'normal') {
+    const W = 230, H = 104, X = z => 115 + z*33, base = 78, Y = z => base - 62*Math.exp(-z*z/2);
+    let c = ''; for (let z = -3.3; z <= 3.31; z += .05) c += (c ? ' L' : 'M') + X(z).toFixed(1) + ',' + Y(z).toFixed(1);
+    let t = `M${X(pc.z)},${base}`; for (let z = pc.z; z <= 3.31; z += .05) t += ` L${X(z).toFixed(1)},${Y(z).toFixed(1)}`; t += ` L${X(3.3)},${base} Z`;
+    const d = el('div', 'excurve');
+    d.innerHTML = `<svg viewBox="0 0 ${W} ${H}"><path d="${t}" fill="rgba(236,217,166,.42)"/><path d="${c}" fill="none" stroke="rgba(238,242,246,.72)" stroke-width="1.4"/>
+      <line x1="2" y1="${base}" x2="228" y2="${base}" stroke="rgba(238,242,246,.4)" stroke-width="1"/>
+      <line x1="${X(0)}" y1="${base}" x2="${X(0)}" y2="${base+5}" stroke="rgba(238,242,246,.5)"/><line x1="${X(pc.z)}" y1="${Y(pc.z)}" x2="${X(pc.z)}" y2="${base+5}" stroke="rgba(238,242,246,.5)"/></svg>
+      <div class="lab" style="left:${X(0)/W*100}%;top:${(base+17)/H*100}%">0</div><div class="lab" style="left:${X(pc.z)/W*100}%;top:${(base+17)/H*100}%">${pc.z}</div>`;
+    return d;
+  }
+  if (pc.kind === 'table') {
+    const tb = FX.tables[pc.table];
+    let h = '<table class="ex"><tr><th></th>' + tb.cols.map(c => `<th>${c}</th>`).join('') + '</tr>';
+    tb.rows.forEach(r => { h += `<tr><th>${r[0]}</th>` + r.slice(1).map(v => `<td>${v}</td>`).join('') + '</tr>'; });
+    return el('div', '', h + '</table>');
+  }
+  if (pc.kind === 'bars') {
+    const tb = FX.tables[pc.table];
+    let h = '<table class="ex px"><tr><th>\\(x\\)</th>' + tb.x.map(v => `<td>\\(${v}\\)</td>`).join('') + '</tr>';
+    h += '<tr><th>\\(P(x)\\)</th>' + tb.p.map(v => `<td>\\(${v}\\)</td>`).join('') + '</tr></table>';
+    return tex(el('div', '', h));
+  }
+  return null;
+}
+function setQuestion(){
+  const g = G[S.p];
+  // the eyebrow changes with the question, while the question block is faded out
+  const sec = SECS.find(s => s.id === sectionOf(S.p)); $('#secname').textContent = sec ? sec.name : '';
+  $('#qtext').innerHTML = g.question; tex($('#qtext'));
+  const ex = $('#exhibit'); ex.innerHTML = ''; const e = exhibit(g); if (e) ex.appendChild(e);
+  if (S.typed) { $('#cue1').textContent = FX.glassCue; $('#cue2').textContent = FX.glassCueSmall; $('#cue2').classList.add('on'); }
+}
+async function typeCue(){
+  const c1 = $('#cue1'), c2 = $('#cue2'), CUE = FX.glassCue;
+  c2.textContent = FX.glassCueSmall;
+  if (S.typed || STILL || REDUCE) { c1.textContent = CUE; c2.classList.add('on'); S.typed = true; return; }
+  S.typed = true; c1.innerHTML = '<span class="ghost"></span><span class="typing"><span class="t"></span><span class="caret"></span></span>';
+  c1.querySelector('.ghost').textContent = CUE;
+  const t = c1.querySelector('.t');
+  await wait(700);
+  for (let i = 1; i <= CUE.length; i++) { t.textContent = CUE.slice(0, i); await wait(/[.?]/.test(CUE[i-1]) ? 320 : 30); }
+  await wait(300); c2.classList.add('on');
+  await wait(1600); const c = c1.querySelector('.caret'); if (c) c.remove();
+}
+
+/* ---------------- pictures (drawn on the light) ---------------- */
+let uid = 0;
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const rr = (x, y, w, h, r) => `M${x+r},${y} H${x+w-r} A${r},${r} 0 0 1 ${x+w},${y+r} V${y+h-r} A${r},${r} 0 0 1 ${x+w-r},${y+h} H${x+r} A${r},${r} 0 0 1 ${x},${y+h-r} V${y+r} A${r},${r} 0 0 1 ${x+r},${y} Z`;
+const circ = (cx, cy, r) => `M${cx-r},${cy} A${r},${r} 0 1 0 ${cx+r},${cy} A${r},${r} 0 1 0 ${cx-r},${cy} Z`;
+// a lit region = a bloom and a fill under the ink, an edge over it
+function Regions(){
+  let under = '', over = '';
+  return {
+    add(id, d, o = {}){
+      const c = o.cls ? ' ' + o.cls : '', tr = o.t ? ` transform="${o.t}"` : '', sty = o.style ? ` style="${o.style}"` : '';
+      const u = `<path class="litb rg-${id}${c}" d="${d}"${tr}${sty}/><path class="litf rg-${id}${c}" d="${d}"${tr}${sty}/>`;
+      if (o.top) over += u; else under += u;
+      over += `<path class="lite rg-${id}${c}" d="${d}"${tr}${sty}/>`;
+      if (o.ring) over += `<path class="lite2 rg-${id}${c}" d="${o.ring}"${o.ringT ? ` transform="${o.ringT}"` : ''}${sty}/>`;
+    },
+    get under(){ return under; }, get over(){ return over; }
+  };
+}
+function light(st, levels){
+  st.querySelectorAll('.litb,.litf,.lite,.lite2').forEach(e => {
+    const m = /rg-(\S+)/.exec(e.getAttribute('class') || ''); if (!m) return;
+    const n = (levels && levels[m[1]]) || 0;
+    e.classList.toggle('on', n >= 1); e.classList.toggle('on2', n >= 2);
+  });
+}
+const lab = (x, y, W, H, html, cls, style) => `<div class="lab ${cls||''}" style="left:${(x/W*100).toFixed(3)}%;top:${(y/H*100).toFixed(3)}%;${style||''}">${html}</div>`;
+const moveLab = (e, x, y, W, H) => { e.style.left = (x/W*100).toFixed(3) + '%'; e.style.top = (y/H*100).toFixed(3) + '%'; };
+// the first time a moving mark is placed it appears in place; after that it travels
+function moveTo(els, tf){ els.forEach(e => { if (!e.dataset.placed) { e.dataset.placed = 1; e.style.transition = 'none'; e.style.transform = tf; e.getBoundingClientRect(); e.style.transition = ''; } else e.style.transform = tf; }); }
+
+const PICS = {};
+
+PICS.normal = (pc, api) => {
+  const W = 420, H = 200, base = 156, X = z => 210 + z*58, Y = z => base - 122*Math.exp(-z*z/2);
+  const R = { tail: [pc.z, 3.4], zeroToZ: [0, pc.z], leftOfZ: [-3.4, pc.z] };
+  const area = (a, b) => { const N = 70; let d = `M${X(a).toFixed(1)},${base}`; for (let i = 0; i <= N; i++) { const z = a + (b-a)*i/N; d += ` L${X(z).toFixed(1)},${Y(z).toFixed(1)}`; } return d + ` L${X(b).toFixed(1)},${base} Z`; };
+  let c = ''; for (let z = -3.4; z <= 3.41; z += .04) c += (c ? ' L' : 'M') + X(z).toFixed(1) + ',' + Y(z).toFixed(1);
+  const rg = Regions(); rg.add('a', area(pc.z, pc.z));
+  const st = el('div', 'stage');
+  st.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
+    <path class="film" d="${area(-3.4, 3.4)}"/>
+    <path class="bloom" d="${area(...R[pc.asked])}"/>
+    ${rg.under}
+    <path class="ask" d="${area(...R[pc.asked])}"/>
+    <path class="ink" d="${c}"/>
+    <line class="ink thin" x1="6" y1="${base}" x2="414" y2="${base}"/>
+    <line class="ink thin" x1="${X(0)}" y1="${Y(0)}" x2="${X(0)}" y2="${base+6}" stroke-dasharray="2 4"/>
+    <line class="ink" x1="${X(pc.z)}" y1="${base}" x2="${X(pc.z)}" y2="${base+6}"/>
+    ${rg.over}
+    </svg>` + lab(X(0), base+22, W, H, '0') + lab(X(pc.z), base+22, W, H, String(pc.z));
+  const fills = st.querySelectorAll('.rg-a');
+  api.ar = W/H; api.stage = st;
+  api.set = lights => {
+    if (!R[lights]) { light(st, null); return false; }
+    const d = area(...R[lights]);
+    fills.forEach(f => { f.style.d = `path("${d}")`; f.setAttribute('d', d); });
+    light(st, { a: 1 });
+    return lights === pc.asked;
+  };
+};
+
+PICS.venn = (pc, api, wrap) => {
+  const W = 400, H = 200, r = 84, ax = 148, bx = 252, cy = 98;
+  const hh = Math.sqrt(r*r - 52*52), P = `200,${(cy-hh).toFixed(2)}`, Qp = `200,${(cy+hh).toFixed(2)}`;
+  const reg = {
+    onlyA: `M${P} A${r},${r} 0 1 0 ${Qp} A${r},${r} 0 0 1 ${P} Z`,
+    both:  `M${P} A${r},${r} 0 0 1 ${Qp} A${r},${r} 0 0 1 ${P} Z`,
+    onlyB: `M${P} A${r},${r} 0 1 1 ${Qp} A${r},${r} 0 0 0 ${P} Z`
+  };
+  const uni = `M${P} A${r},${r} 0 1 0 ${Qp} A${r},${r} 0 1 0 ${P} Z`;
+  const rg = Regions();
+  for (const k in reg) rg.add(k, reg[k], k === 'both' ? { ring: reg.both, ringT: `translate(200 ${cy}) scale(.74) translate(-200 ${-cy})` } : {});
+  const st = el('div', 'stage');
+  st.innerHTML = `<svg viewBox="0 0 ${W} ${H}"><path class="film" d="${uni}"/><path class="bloom" d="${uni}"/>${rg.under}
+    <path class="ask" d="${uni}" transform="translate(200 ${cy}) scale(1.045) translate(-200 ${-cy})"/>
+    <circle class="ink" cx="${ax}" cy="${cy}" r="${r}"/><circle class="ink" cx="${bx}" cy="${cy}" r="${r}"/>${rg.over}</svg>`
+    + lab(66, 16, W, H, km('A')) + lab(334, 16, W, H, km('B'))
+    + lab(104, cy, W, H, String(pc.onlyA)) + lab(200, cy, W, H, String(pc.both)) + lab(296, cy, W, H, String(pc.onlyB))
+    + `<div class="lab x2" style="left:50%;top:${(cy+24)/H*100}%">${km('\\times 2')}</div>`;
+  const sum = el('div', 'vsum');
+  api.ar = W/H; api.extra = 40; api.stage = st; api.after = sum;
+  api.set = lights => {
+    if (!lights) { light(st, null); st.querySelector('.x2').classList.remove('on'); sum.innerHTML = ''; return false; }
+    light(st, lights);
+    st.querySelector('.x2').classList.toggle('on', lights.both === 2);
+    const tot = (lights.onlyA||0)*pc.onlyA + (lights.both||0)*pc.both + (lights.onlyB||0)*pc.onlyB;
+    sum.innerHTML = km(String(tot));
+    return lights.onlyA === 1 && lights.both === 1 && lights.onlyB === 1;
+  };
+};
+
+PICS.table = (pc, api) => {
+  const tb = FX.tables[pc.table];
+  const st = el('div', 'stage tpic');
+  let h = '<table><tr><th></th>' + tb.cols.map(c => `<th>${c}</th>`).join('') + '</tr>';
+  tb.rows.forEach(r => { h += `<tr><th>${r[0]}</th>` + r.slice(1).map((v, j) => `<td data-r="${r[0]}" data-c="${tb.cols[j]}">${v}</td>`).join('') + '</tr>'; });
+  st.innerHTML = h + '</table><div class="tbloom"></div><div class="dash"></div>';
+  const cells = [...st.querySelectorAll('td')];
+  const inRegion = (rule, td) => {
+    if (typeof rule !== 'string') return false;
+    const r = td.dataset.r, c = td.dataset.c;
+    if (rule.startsWith('row:')) return r === rule.slice(4);
+    if (rule.startsWith('col:')) return c === rule.slice(4);
+    if (rule === 'all') return (r !== 'total' && c !== 'total') || (r === 'total' && c === 'total');
+    return false;
+  };
+  cells.forEach(td => { if (td.dataset.r === pc.cell[0] && td.dataset.c === pc.cell[1]) td.classList.add('num'); });
+  const box = (rule, elx) => {
+    const sel = cells.filter(td => inRegion(rule, td)); if (!sel.length) return;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    sel.forEach(td => { x0 = Math.min(x0, td.offsetLeft); y0 = Math.min(y0, td.offsetTop); x1 = Math.max(x1, td.offsetLeft + td.offsetWidth); y1 = Math.max(y1, td.offsetTop + td.offsetHeight); });
+    const t = st.querySelector('table');
+    Object.assign(elx.style, { left: (t.offsetLeft + x0 - 3) + 'px', top: (t.offsetTop + y0 - 3) + 'px', width: (x1 - x0 + 6) + 'px', height: (y1 - y0 + 6) + 'px' });
+  };
+  api.ar = 0; api.stage = st;
+  api.set = lights => {
+    cells.forEach(td => td.classList.toggle('on', inRegion(lights, td)));
+    box(pc.asked, st.querySelector('.dash')); box(pc.asked, st.querySelector('.tbloom'));
+    const m = lights === pc.asked; st.classList.toggle('merged', m); return m;
+  };
+  api.refit = () => { box(pc.asked, st.querySelector('.dash')); box(pc.asked, st.querySelector('.tbloom')); };
+};
+
+PICS.bars = (pc, api) => {
+  const tb = FX.tables[pc.table];
+  const n = tb.x.length, W = 400, H = 220, base = 182, bw = 56, x0 = (W - n*bw)/2, u = 132/Math.max(...tb.heights);
+  const X = i => x0 + i*bw, T = i => base - tb.heights[i]*u;
+  const a = pc.asked.map(v => tb.x.indexOf(v)).filter(i => i >= 0).sort((p, q) => p - q), o = 6;
+  let d = `M${X(a[0])-o},${base+o} V${T(a[0])-o}`;
+  for (let j = 0; j < a.length; j++) { const i = a[j]; d += ` H${X(i)+bw+(j < a.length-1 ? (T(a[j+1]) > T(i) ? o : -o) : o)}`; if (j < a.length-1) d += ` V${T(a[j+1])-o}`; }
+  d += ` V${base+o} Z`;
+  let un = `M${X(a[0])},${base} V${T(a[0])}`; for (let j = 0; j < a.length; j++) { const i = a[j]; un += ` H${X(i)+bw}`; if (j < a.length-1) un += ` V${T(a[j+1])}`; } un += ` V${base} Z`;
+  const rg = Regions();
+  tb.heights.forEach((h, i) => rg.add('b' + i, `M${X(i)},${base} V${T(i)} H${X(i)+bw} V${base} Z`));
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  tb.heights.forEach((h, i) => { s += `<rect class="film" x="${X(i)}" y="${T(i)}" width="${bw}" height="${h*u}"/>`; });
+  s += `<path class="bloom" d="${un}"/>` + rg.under;
+  tb.heights.forEach((h, i) => { s += `<rect class="ink" x="${X(i)}" y="${T(i)}" width="${bw}" height="${h*u}" style="stroke-width:1.3"/>`; });
+  s += `<line class="ink thin" x1="${x0-24}" y1="${base}" x2="${X(n)+24}" y2="${base}"/>`;
+  s += `<path class="ask" d="${d}"/>` + rg.over + `</svg>`;
+  let labs = '';
+  tb.x.forEach((v, i) => { labs += lab(X(i)+bw/2, base+20, W, H, String(v)); labs += lab(X(i)+bw/2, T(i)-27, W, H, km(tb.p[i]), 'pl'); });
+  const st = el('div', 'stage'); st.innerHTML = s + labs;
+  api.ar = W/H; api.stage = st;
+  api.set = lights => {
+    const lv = {}; (lights || []).forEach(v => { const i = tb.x.indexOf(v); if (i >= 0) lv['b' + i] = 1; });
+    light(st, lv);
+    return !!lights && same([...lights].sort(), [...pc.asked].sort());
+  };
+};
+
+/* plane: axes, the line through `line`, the working's point */
+PICS.plane = (pc, api, wrap, id) => {
+  const [x0, x1] = pc.x, [y0, y1] = pc.y, u = 24, pad = 30;
+  const W = (x1 - x0)*u + 2*pad, H = (y1 - y0)*u + 2*pad;
+  const X = x => pad + (x - x0)*u, Y = y => pad + (y1 - y)*u;
+  let grid = '';
+  for (let x = x0; x <= x1; x++) grid += `M${X(x)},${Y(y1)} V${Y(y0)} `;
+  for (let y = y0; y <= y1; y++) grid += `M${X(x0)},${Y(y)} H${X(x1)} `;
+  let ticks = '', labs = '';
+  for (let x = x0; x <= x1; x++) if (x) { ticks += `M${X(x)},${Y(0)-3.5} V${Y(0)+3.5} `; if (x % 2 === 0) labs += lab(X(x), Y(0)+15, W, H, x < 0 ? '−' + (-x) : String(x), 'sm'); }
+  for (let y = y0; y <= y1; y++) if (y) { ticks += `M${X(0)-3.5},${Y(y)} H${X(0)+3.5} `; if (y % 2 === 0) labs += lab(X(0)-21, Y(y), W, H, y < 0 ? '−' + (-y) : String(y), 'sm'); }
+  labs += lab(X(x1)+14, Y(0), W, H, km('x'), 'sm') + lab(X(0), Y(y1)-14, W, H, km('y'), 'sm');
+  // the line, extended across the frame
+  const [[ax, ay], [bx, by]] = pc.line, m = (by - ay)/(bx - ax);
+  const ly = x => ay + m*(x - ax);
+  const cid = id + 'c';
+  const lineD = `M${X(x0 - 1)},${Y(ly(x0 - 1))} L${X(x1 + 1)},${Y(ly(x1 + 1))}`;
+  // asked: the y-axis
+  const askD = pc.asked === 'yaxis' ? rr(X(0) - 9, Y(y1) - 4, 18, (y1 - y0)*u + 8, 9) : rr(X(x0) - 4, Y(0) - 9, (x1 - x0)*u + 8, 18, 9);
+  const rg = Regions(); rg.add('pt', circ(0, 0, 8.5), { cls: 'move flat', top: true });
+  const st = el('div', 'stage');
+  st.innerHTML = `<svg viewBox="0 0 ${W} ${H}"><defs><clipPath id="${cid}"><rect x="${X(x0)}" y="${Y(y1)}" width="${(x1-x0)*u}" height="${(y1-y0)*u}"/></clipPath></defs>
+    <rect class="film" x="${X(x0)}" y="${Y(y1)}" width="${(x1-x0)*u}" height="${(y1-y0)*u}" style="fill:rgba(74,56,26,.06)"/>
+    <path class="grid" d="${grid}"/>
+    <path class="ask" d="${askD}"/>
+    ${rg.under}
+    <line class="ink thin" x1="${X(x0)-6}" y1="${Y(0)}" x2="${X(x1)+6}" y2="${Y(0)}"/>
+    <line class="ink thin" x1="${X(0)}" y1="${Y(y0)+6}" x2="${X(0)}" y2="${Y(y1)-6}"/>
+    <path class="ink thin" d="${ticks}"/>
+    <path class="ink" d="${lineD}" clip-path="url(#${cid})"/>
+    ${rg.over}</svg>` + labs + `<div class="lab ll pl" style="opacity:0"></div>`;
+  const pts = st.querySelectorAll('.rg-pt'), ll = st.querySelector('.ll');
+  api.ar = W/H; api.stage = st;
+  api.set = lights => {
+    if (!lights || !lights.point) { light(st, null); ll.style.opacity = 0; return false; }
+    const [px, py] = lights.point;
+    moveTo(pts, `translate(${X(px)}px,${Y(py)}px)`);
+    light(st, { pt: 1 });
+    ll.innerHTML = km(`(${px},${py})`.replace(/-/g, '-'));
+    moveLab(ll, X(px) + (px <= 0 ? 48 : -48), Y(py) - 2, W, H); ll.style.opacity = 1;
+    return Math.abs(ly(px) - py) < 1e-9 && (pc.asked !== 'yaxis' || px === 0);
+  };
+};
+
+PICS.years = (pc, api, wrap, id, g) => {
+  const W = 470, FT = 10, FH = 96, base = FT + FH + 86, H = base + 70, L0 = 40, L1 = 410;
+  const X = yr => L0 + (yr - pc.from)*(L1 - L0)/(pc.to - pc.from);
+  const xOf = yr => pc.x0 + (yr - pc.year0);
+  const step = (pc.to - pc.from) >= 20 ? 10 : 5;
+  let ticks = '', labs = '';
+  for (let yr = pc.from; yr <= pc.to; yr++) {
+    const big = (yr - pc.from) % step === 0;
+    ticks += `M${X(yr)},${base - (big ? 6 : 3)} V${base + (big ? 6 : 3)} `;
+    if (big) { labs += lab(X(yr), base - 19, W, H, String(yr), 'sm tk'); labs += lab(X(yr), base + 20, W, H, String(xOf(yr)), 'sm tk'); }
+  }
+  labs += lab(14, base + 20, W, H, km('x'), 'sm');
+  const ask = X(pc.asked);
+  const rg = Regions();
+  rg.add('yr', rr(-5, -44, 10, 74, 5), { cls: 'move flat' });
+  rg.add('ar', `M${L1 + 12},${base} H${L1 + 42} M${L1 + 34},${base - 6} L${L1 + 43},${base} L${L1 + 34},${base + 6}`, { style: 'fill:none' });
+  // the members: y = mx + b (pc.m, pc.b if the item gives them, else read from its question), one dot each, up to
+  // the count at pc.to; the dots sit in a loose grid over the line's span, filled in one fixed (seeded) random order
+  const q = (g && g.question) || '';
+  const fit = /y\s*=\s*(\d+(?:\.\d+)?)\s*x\s*\+\s*(\d+(?:\.\d+)?)/.exec(q);
+  const lin = pc.m != null && pc.b != null ? [pc.m, pc.b] : fit ? [+fit[1], +fit[2]] : null;
+  const members = yr => lin ? Math.max(0, Math.round(lin[0]*xOf(yr) + lin[1])) : 0;
+  const N = members(pc.to);
+  let dots = '';
+  if (N) {
+    let s = 0x2d1f5e;                                       // fixed seed: the same field every time
+    const rnd = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0)/4294967296; };
+    const cols = Math.max(1, Math.round((L1 - L0)/Math.sqrt((L1 - L0)*FH/N/1.08))), rows = Math.ceil(N*1.08/cols);
+    const sx = (L1 - L0)/cols, sy = FH/rows, slots = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) slots.push([L0 + (c + .5 + (rnd() - .5)*.62)*sx, FT + (r + .5 + (rnd() - .5)*.62)*sy]);
+    for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(rnd()*(i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
+    dots = slots.slice(0, N).map(([x, y]) => `<circle class="mb" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2"/>`).join('');
+  }
+  const st = el('div', 'stage');
+  st.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
+    <g class="mbs">${dots}</g>
+    <path class="ask" d="${rr(ask - 8, base - 13, 16, 26, 8)}"/>
+    ${rg.under}
+    <line class="ink" x1="${L0 - 10}" y1="${base}" x2="${L1 + 10}" y2="${base}"/>
+    <path class="ink thin" d="${ticks}"/>
+    ${rg.over}</svg>` + labs
+    + `<div class="lab ll ly" style="opacity:0"></div><div class="lab ll lx" style="opacity:0"></div>`
+    + `<div class="lab hl hy"></div><div class="lab hl hx"></div><div class="hd" tabindex="0" role="slider"></div>`;
+  st.querySelectorAll('.rg-ar').forEach(e => { if (e.classList.contains('litf')) e.style.display = 'none'; if (e.classList.contains('litb')) e.style.cssText = 'fill:none;stroke:var(--lb);stroke-width:6'; });
+  const yrs = st.querySelectorAll('.rg-yr'), ly = st.querySelector('.ly'), lx = st.querySelector('.lx');
+  const D = [...st.querySelectorAll('.mb')], hd = st.querySelector('.hd'), hy = st.querySelector('.hy'), hx = st.querySelector('.hx');
+  // the dots: the first n of the fixed order are on; a dot that comes on drifts in from the left as it fades in, a
+  // dot that goes fades where it stands (then is set back, unseen, to drift in again next time)
+  let shown = 0, gone = null;
+  const setDots = n => {
+    n = clamp(n, 0, D.length);
+    for (let i = shown; i < n; i++) { D[i].classList.remove('gone'); D[i].classList.add('on'); }
+    for (let i = n; i < shown; i++) { D[i].classList.remove('on'); D[i].classList.add('gone'); }
+    shown = n;
+    clearTimeout(gone); gone = setTimeout(() => { for (let i = shown; i < D.length; i++) D[i].classList.remove('gone'); }, 500);
+  };
+  // the handle: the marker's shape (10 by 74 around the line), the student's year above it and its x below
+  Object.assign(hd.style, { width: (10/W*100) + '%', height: (74/H*100) + '%', top: ((base - 44)/H*100) + '%' });
+  hd.setAttribute('aria-valuemin', pc.from); hd.setAttribute('aria-valuemax', pc.to);
+  let cur = pc.from, held = false, end = false;
+  // a year label the handle stands on fades (the readout says the same); not while the lit marker stands in for it
+  const tks = [...st.querySelectorAll('.tk')].map(e => ({ e, u: parseFloat(e.style.left)/100*W }));
+  let seen = null;
+  const dimTicks = () => { const sw = st.offsetWidth; if (!sw) return; tks.forEach(t => t.e.classList.toggle('under', seen != null && Math.abs(t.u - seen) < (t.e.offsetWidth/2 + 4)/sw*W + 5)); };
+  const show = yr => {                                     // handle, readout and dots at yr (the handle stops at the ends)
+    const px = X(clamp(yr, pc.from, pc.to));
+    hd.style.left = (px/W*100) + '%';
+    seen = held && !end ? null : px; dimTicks();
+    hy.textContent = String(yr); hx.innerHTML = km('x=' + xOf(yr));
+    moveLab(hy, px, base - 66, W, H); moveLab(hx, px, base + 52, W, H);
+    hd.setAttribute('aria-valuenow', clamp(yr, pc.from, pc.to)); hd.setAttribute('aria-valuetext', yr + ', x = ' + xOf(yr));
+    setDots(members(yr));
+  };
+  const move = yr => { yr = clamp(yr, pc.from, pc.to); if (yr !== cur) { cur = yr; show(cur); } };
+  const unit = ev => { const b = st.getBoundingClientRect(); return (ev.clientX - b.left)/b.width*W; };
+  let grab = null;
+  hd.addEventListener('pointerdown', ev => {
+    if (held) return;
+    ev.preventDefault(); ev.stopPropagation();
+    try { hd.setPointerCapture(ev.pointerId); } catch (e) {}
+    grab = { id: ev.pointerId, off: unit(ev) - X(cur) }; st.classList.add('drag'); hd.focus({ preventScroll: true });
+  });
+  hd.addEventListener('pointermove', ev => {
+    if (!grab || ev.pointerId !== grab.id) return;
+    move(Math.round(pc.from + (unit(ev) - grab.off - L0)/(L1 - L0)*(pc.to - pc.from)));
+  });
+  const letGo = ev => { if (!grab || (ev && ev.pointerId !== grab.id)) return; grab = null; st.classList.remove('drag'); };
+  hd.addEventListener('pointerup', letGo); hd.addEventListener('pointercancel', letGo); hd.addEventListener('lostpointercapture', letGo);
+  hd.addEventListener('keydown', ev => {
+    if (held) return;
+    const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[ev.key];
+    if (d) { ev.preventDefault(); move(cur + d); }
+  });
+  let glideT = null;
+  const glide = () => { st.classList.add('glide'); clearTimeout(glideT); glideT = setTimeout(() => st.classList.remove('glide'), 950); };
+  const hold = yr => {                                     // a working on the light: show its year, hold the handle
+    glide(); held = true; end = yr > pc.to || yr < pc.from; letGo(); hd.classList.add('held'); hd.classList.toggle('end', end);
+    hd.tabIndex = -1; if (document.activeElement === hd) hd.blur();
+    show(yr);
+  };
+  api.unlit = () => { if (!held) return; glide(); held = false; end = false; hd.classList.remove('held', 'end'); hd.tabIndex = 0; show(cur); };
+  api.hyear = () => cur; api.members = () => shown; api.refit = dimTicks;
+  show(cur);
+  api.live = true; api.ar = W/H; api.stage = st;
+  api.set = lights => {
+    if (!lights || lights.x == null) { light(st, null); ly.style.opacity = lx.style.opacity = 0; api.unlit(); return false; }
+    const yr = pc.year0 + (lights.x - pc.x0);
+    const off = yr > pc.to || yr < pc.from;
+    const px = off ? L1 + 30 : X(yr);
+    moveTo(yrs, `translate(${px}px,${base}px)`);
+    light(st, off ? { ar: 1 } : { yr: 1 });
+    ly.innerHTML = String(yr); lx.innerHTML = km('x=' + lights.x);
+    moveLab(ly, off ? L1 + 14 : px, base - 66, W, H); moveLab(lx, off ? L1 + 10 : px, base + 52, W, H);
+    ly.style.opacity = lx.style.opacity = 1;
+    hold(yr);
+    return yr === pc.asked;
+  };
+};
+
+/* curve: the graph of f; the working's point; a point above the frame sits at the top edge with an arrow */
+PICS.curve = (pc, api, wrap, id) => {
+  const f = new Function('x', 'return ' + pc.f + ';');
+  const [x0, x1] = pc.x, [y0, y1] = pc.y;
+  const W = 380, H = 300, l = 42, r = 350, t = 28, b = 270;
+  const X = x => l + (x - x0)*(r - l)/(x1 - x0), Y = y => t + (y1 - y)*(b - t)/(y1 - y0);
+  let c = ''; for (let x = x0; x <= x1 + 1e-9; x += .04) c += (c ? ' L' : 'M') + X(x).toFixed(1) + ',' + Y(f(x)).toFixed(1);
+  let grid = '', ticks = '', labs = '';
+  for (let x = Math.ceil(x0); x <= x1; x++) { grid += `M${X(x)},${t} V${b} `; if (x) { ticks += `M${X(x)},${Y(0)-3.5} V${Y(0)+3.5} `; if (x % 2 === 0) labs += lab(X(x), Y(0)+15, W, H, x < 0 ? '−' + (-x) : String(x), 'sm'); } }
+  for (let y = Math.ceil(y0); y <= y1; y++) { if (y % 2 === 0) grid += `M${l},${Y(y)} H${r} `; if (y && y % 2 === 0) { ticks += `M${X(0)-3.5},${Y(y)} H${X(0)+3.5} `; if (y % 4 === 0) labs += lab(X(0)-16, Y(y), W, H, y < 0 ? '−' + (-y) : String(y), 'sm'); } }
+  labs += lab(r + 13, Y(0), W, H, km('x'), 'sm') + lab(X(0), t - 13, W, H, km('y'), 'sm');
+  const cid = id + 'c';
+  const rg = Regions();
+  rg.add('pt', circ(0, 0, 8.5), { cls: 'move flat', top: true });
+  rg.add('up', `M0,-12 V20 M-7,-4 L0,-13 L7,-4`, { cls: 'move', style: 'fill:none' });
+  const [axv, ayv] = pc.asked;
+  const st = el('div', 'stage');
+  st.innerHTML = `<svg viewBox="0 0 ${W} ${H}"><defs><clipPath id="${cid}"><rect x="${l}" y="${t}" width="${r-l}" height="${b-t}"/></clipPath></defs>
+    <rect class="film" x="${l}" y="${t}" width="${r-l}" height="${b-t}" style="fill:rgba(74,56,26,.06)"/>
+    <path class="grid" d="${grid}"/>
+    <line class="ink thin" x1="${X(pc.at)}" y1="${t}" x2="${X(pc.at)}" y2="${b}" stroke-dasharray="2 4"/>
+    <path class="ask" d="${circ(X(axv), Y(ayv), 14)}"/>
+    ${rg.under}
+    <line class="ink thin" x1="${l-6}" y1="${Y(0)}" x2="${r+6}" y2="${Y(0)}"/>
+    <line class="ink thin" x1="${X(0)}" y1="${b+6}" x2="${X(0)}" y2="${t-6}"/>
+    <path class="ink thin" d="${ticks}"/>
+    <path class="ink" d="${c}" clip-path="url(#${cid})"/>
+    ${rg.over}</svg>` + labs + `<div class="lab ll pl" style="opacity:0"></div>`;
+  st.querySelectorAll('.rg-up').forEach(e => { if (e.classList.contains('litf')) e.style.display = 'none'; if (e.classList.contains('litb')) e.style.cssText = 'fill:none;stroke:var(--lb);stroke-width:6'; });
+  const pts = st.querySelectorAll('.rg-pt'), ups = st.querySelectorAll('.rg-up'), ll = st.querySelector('.ll');
+  api.ar = W/H; api.stage = st;
+  api.set = lights => {
+    if (!lights || !lights.point) { light(st, null); ll.style.opacity = 0; return false; }
+    const [px, py] = lights.point, above = py > y1;
+    const cy = above ? t : Y(py);
+    moveTo(pts, `translate(${X(px)}px,${cy}px)`);
+    moveTo(ups, `translate(${X(px)}px,${t + 14}px)`);
+    light(st, above ? { up: 1 } : { pt: 1 });
+    ll.innerHTML = km(`(${px},${py})`);
+    moveLab(ll, X(px) - 42, above ? t + 8 : Y(py) - 4, W, H); ll.style.opacity = 1;
+    return Math.abs(f(px) - py) < 1e-9 && px === axv && py === ayv;
+  };
+};
+
+/* money: the amount borrowed, one block of interest per year, and the extra blocks of interest on interest */
+PICS.money = (pc, api) => {
+  const W = 330, H = 290, x = 112, w = 84, base = 270, hp = 104, hI = 40;
+  // interest on interest on the same scale as a year's interest (hI units for perYear dollars), with no
+  // doubling and no minimum: 15.81 and 32.54 against 272.60 a year give 2.32 and 4.77 units against 40
+  const ex = pc.extra.map(v => v > 0 ? v/pc.perYear*hI : 0);
+  const zz = (y, dir) => { let s = ''; const n = 6; for (let i = 0; i <= n; i++) s += ` L${(x + w*i/n).toFixed(1)},${(y + (i % 2 ? dir*4 : 0)).toFixed(1)}`; return s; };
+  // the borrowed amount, drawn with a break: it is far taller than the interest
+  const mid = base - hp/2;
+  const pvD = `M${x},${base} V${mid + 5}` + zz(mid + 5, -1).replace(/^ L/, ' L') + ` V${base} Z M${x},${mid - 5}` + zz(mid - 5, -1) + ` V${base - hp} H${x} Z`;
+  const parts = [], rg = Regions();
+  let y = base - hp;
+  rg.add('pv', pvD);
+  for (let i = 0; i < pc.years; i++) { rg.add('i' + i, `M${x},${y} V${y - hI} H${x + w} V${y} Z`); parts.push({ id: 'i' + i, y0: y - hI, y1: y }); y -= hI; }
+  const topSimple = y;
+  const extras = [];
+  pc.extra.forEach((v, i) => { if (!(v > 0)) return; rg.add('e' + i, `M${x},${y} V${y - ex[i]} H${x + w} V${y} Z`); extras.push({ id: 'e' + i, v, y0: y - ex[i], y1: y }); y -= ex[i]; });
+  let ink = `<path class="ink" d="M${x},${base} V${mid + 5}${zz(mid + 5, -1)} V${base} Z"/><path class="ink" d="M${x},${mid - 5}${zz(mid - 5, -1)} V${base - hp} H${x} Z"/>`;
+  parts.forEach(p => { ink += `<rect class="ink" x="${x}" y="${p.y0}" width="${w}" height="${hI}" style="stroke-width:1.2"/>`; });
+  extras.forEach(p => { ink += `<rect class="ink" x="${x}" y="${p.y0}" width="${w}" height="${p.y1 - p.y0}" style="stroke-width:1"/>`; });
+  let film = `<path class="film" d="${pvD}"/>`; parts.forEach(p => film += `<rect class="film" x="${x}" y="${p.y0}" width="${w}" height="${hI}"/>`);
+  extras.forEach(p => film += `<rect class="film" x="${x}" y="${p.y0}" width="${w}" height="${p.y1 - p.y0}"/>`);
+  let labs = lab(x + w + 12, base - hp*0.75, W, H, '$' + pc.pv, 'sm', 'transform:translate(0,-50%)');
+  parts.forEach(p => labs += lab(x + w + 12, (p.y0 + p.y1)/2, W, H, '$' + f2(pc.perYear), 'sm', 'transform:translate(0,-50%)'));
+  // the two thin blocks: labels pulled apart, with a short leader each
+  let leaders = '';
+  extras.forEach((p, j) => { const ly = topSimple - 14 - (extras.length - 1 - j)*0 - j*22; const cy = (p.y0 + p.y1)/2;
+    leaders += `<path class="ink thin" d="M${x + w + 2},${cy} L${x + w + 10},${ly}" style="stroke-width:.9"/>`;
+    labs += lab(x + w + 12, ly, W, H, '$' + f2(p.v), 'sm', 'transform:translate(0,-50%)'); });
+  // the asked total (borrowed + simple interest): its top edge is the top of the simple stack, so the thin
+  // interest-on-interest blocks (7.09 units together, about the old 7-unit margin) stay visibly outside it
+  const askD = rr(x - 7, topSimple, w + 14, base - topSimple + 7, 4);
+  const st = el('div', 'stage');
+  st.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${film}<path class="bloom" d="${askD}"/>${rg.under}<path class="ask" d="${askD}"/>${ink}${leaders}${rg.over}</svg>` + labs;
+  const sum = el('div', 'vsum');
+  api.ar = W/H; api.extra = 40; api.stage = st; api.after = sum;
+  api.set = lights => {
+    if (!lights || !lights.parts) { light(st, null); sum.innerHTML = ''; return false; }
+    const lv = {}; let tot = 0;
+    if (lights.parts.includes('pv')) { lv.pv = 1; tot += pc.pv; }
+    if (lights.parts.includes('interest')) parts.forEach(p => { lv[p.id] = 1; tot += pc.perYear; });
+    if (lights.parts.includes('extra')) extras.forEach(p => { lv[p.id] = 1; tot += p.v; });
+    light(st, lv); sum.innerHTML = '$' + f2(tot);
+    const want = pc.asked === 'total' ? ['interest', 'pv'] : ['interest'];
+    return same([...lights.parts].sort(), want.sort());
+  };
+};
+
+/* quarters: five years, twenty quarter ticks; the working lights each time interest is added */
+PICS.quarters = (pc, api) => {
+  const W = 480, H = 150, L0 = 44, L1 = 448, base = 92, nq = pc.years*pc.m;
+  const X = q => L0 + q*(L1 - L0)/nq;
+  let ticks = '', labs = '';
+  for (let q = 0; q <= nq; q++) { const big = q % pc.m === 0; ticks += `M${X(q)},${base - (big ? 7 : 4)} V${base + (big ? 7 : 4)} `; if (big) labs += lab(X(q), base + 21, W, H, String(q/pc.m), 'sm'); }
+  labs += lab(16, base + 21, W, H, km('t'), 'sm');
+  const rg = Regions(), by = base - 22;
+  for (let q = 1; q <= nq; q++) rg.add('q' + q, circ(X(q), by, 6.5), { cls: 'sm flat', style: `transition-delay:${(q*0.045).toFixed(3)}s` });
+  const a = pc.asked, aq = a.step === 'quarter' ? 1 : pc.m, aEnd = a.count*aq;
+  const askD = rr(X(aq) - 12, by - 12, X(aEnd) - X(aq) + 24, 24, 12);
+  const st = el('div', 'stage');
+  st.innerHTML = `<svg viewBox="0 0 ${W} ${H}"><path class="bloom" d="${askD}"/>${rg.under}<path class="ask" d="${askD}"/>
+    <line class="ink" x1="${L0}" y1="${base}" x2="${L1}" y2="${base}"/><path class="ink thin" d="${ticks}"/>${rg.over}</svg>` + labs;
+  const sum = el('div', 'vsum');
+  api.ar = W/H; api.extra = 40; api.stage = st; api.after = sum;
+  api.set = lights => {
+    if (!lights || !lights.count) { light(st, null); sum.innerHTML = ''; return false; }
+    const every = lights.step === 'quarter' ? 1 : pc.m, lv = {};
+    for (let j = 1; j <= lights.count; j++) { const q = j*every; if (q <= nq) lv['q' + q] = 1; }
+    light(st, lv); sum.innerHTML = km('n=' + lights.count);
+    return lights.step === a.step && lights.count === a.count;
+  };
+};
+
+/* die: six faces with pips; a face counted twice glows twice */
+PICS.die = (pc, api) => {
+  const W = 420, H = 150, s = 48, gap = 16, x0 = (W - (6*s + 5*gap))/2, y0 = 30;
+  const FX0 = n => x0 + (n - 1)*(s + gap);
+  const PIP = { 1: [[.5,.5]], 2: [[.27,.27],[.73,.73]], 3: [[.27,.27],[.5,.5],[.73,.73]], 4: [[.27,.27],[.73,.27],[.27,.73],[.73,.73]],
+    5: [[.27,.27],[.73,.27],[.5,.5],[.27,.73],[.73,.73]], 6: [[.27,.25],[.73,.25],[.27,.5],[.73,.5],[.27,.75],[.73,.75]] };
+  const rg = Regions(); let ink = '', film = '', pips = '', labs = '';
+  for (let n = 1; n <= 6; n++) {
+    const x = FX0(n);
+    rg.add('f' + n, rr(x, y0, s, s, 7), { ring: rr(x - 5.5, y0 - 5.5, s + 11, s + 11, 10) });
+    film += `<path class="film" d="${rr(x, y0, s, s, 7)}"/>`;
+    ink += `<path class="ink" d="${rr(x, y0, s, s, 7)}" style="stroke-width:1.3"/>`;
+    PIP[n].forEach(([u, v]) => pips += `<circle class="inkf" cx="${x + u*s}" cy="${y0 + v*s}" r="4.2"/>`);
+    const inE = (pc.E || []).includes(n), inF = (pc.F || []).includes(n);
+    if (inE) labs += lab(x + s*.3, y0 + s + 27, W, H, km('E'), 'sm');
+    if (inF) labs += lab(x + s*.7, y0 + s + 27, W, H, km('F'), 'sm');
+  }
+  // asked: one dashed outline round each run of asked faces
+  const ask = [...(pc.asked || [])].sort((a, b) => a - b), runs = [];
+  ask.forEach(n => { const r = runs[runs.length - 1]; if (r && r[1] === n - 1) r[1] = n; else runs.push([n, n]); });
+  const askD = runs.map(([a, b]) => rr(FX0(a) - 12, y0 - 12, FX0(b) - FX0(a) + s + 24, s + 24, 14)).join(' ');
+  const st = el('div', 'stage');
+  st.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${film}<path class="bloom" d="${askD}"/>${rg.under}<path class="ask" d="${askD}"/>${ink}${pips}${rg.over}</svg>` + labs;
+  const sum = el('div', 'vsum');
+  api.ar = W/H; api.extra = 62; api.stage = st; api.after = sum;
+  api.set = lights => {
+    if (!lights) { light(st, null); sum.innerHTML = ''; return false; }
+    const lv = {}; let tot = 0;
+    for (let n = 1; n <= 6; n++) { const c = lights[n] || 0; if (c) { lv['f' + n] = c; tot += c; } }
+    light(st, lv); sum.innerHTML = tot ? km(`\\dfrac{${tot}}{6}`) : '';
+    return ask.every(n => lights[n] === 1) && Object.keys(lights).every(k => ask.includes(+k) && lights[k] === 1);
+  };
+};
+
+/* deck: 52 cards in four rows of 13; the first king lifted aside; the deck the second card is drawn from lit */
+PICS.deck = (pc, api) => {
+  const per = pc.total/4, cw = 21, ch = 29, gx = 4, gy = 5, x0 = 16, y0 = 18;
+  const CX = c => x0 + c*(cw + gx), CY = r => y0 + r*(ch + gy);
+  const dx1 = CX(per - 1) + cw, dy1 = CY(3) + ch;
+  const kx = dx1 + 30, ky = y0 - 6;
+  const W = kx + cw + 22, H = dy1 + 44;
+  const slot = { x: CX(per - 1), y: CY(0) };
+  let film = '', ink = '', kings = '', cells = '';
+  for (let r = 0; r < 4; r++) for (let c = 0; c < per; c++) {
+    if (r === 0 && c === per - 1) continue;
+    const x = CX(c), y = CY(r);
+    cells += `<rect class="litf flat cd" x="${x}" y="${y}" width="${cw}" height="${ch}" rx="2.5"/>`;
+    film += `<rect class="film" x="${x}" y="${y}" width="${cw}" height="${ch}" rx="2.5" style="fill:rgba(74,56,26,.10)"/>`;
+    ink += `<rect class="ink thin" x="${x}" y="${y}" width="${cw}" height="${ch}" rx="2.5" style="stroke-width:.9"/>`;
+    if (c === per - 1) kings += `<text class="kg" x="${x + cw/2}" y="${y + ch/2 + 5}" text-anchor="middle">K</text>`;
+  }
+  // the notched outline of the 51 left, and the full outline of 52
+  const g2 = gx/2;
+  const notch = o => `M${x0 - o},${y0 - o} H${slot.x - g2 - (o - 3)*.4} V${slot.y + ch + gy/2 + (o - 3)*.4} H${dx1 + o} V${dy1 + o} H${x0 - o} Z`;
+  const notched = notch(3.5), askN = notch(9);
+  const full = rr(x0 - 3.5, y0 - 3.5, dx1 - x0 + 7, dy1 - y0 + 7, 3);
+  const st = el('div', 'stage');
+  st.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
+    <path class="litb dk" d="${notched}" style="filter:blur(10px)"/>
+    ${film}
+    <rect class="ghost" x="${slot.x}" y="${slot.y}" width="${cw}" height="${ch}" rx="2.5"/>
+    <rect class="litf flat slot" x="${slot.x}" y="${slot.y}" width="${cw}" height="${ch}" rx="2.5"/>
+    ${cells}
+    <path class="ask" d="${askN}"/>
+    ${ink}${kings}
+    <path class="lite dk" d="${notched}"/>
+    <g class="king move"><rect class="litb kc" x="0" y="0" width="${cw}" height="${ch}" rx="2.5"/><rect class="film" x="0" y="0" width="${cw}" height="${ch}" rx="2.5" style="fill:rgba(255,250,235,.55)"/><rect class="litf flat kc" x="0" y="0" width="${cw}" height="${ch}" rx="2.5"/>
+      <rect class="ink" x="0" y="0" width="${cw}" height="${ch}" rx="2.5" style="stroke-width:1.1"/><text class="kg" x="${cw/2}" y="${ch/2 + 5}" text-anchor="middle">K</text></g>
+    </svg>` + `<div class="lab ll mono" style="opacity:0;left:50%;top:${((dy1 + 24)/H*100).toFixed(2)}%"></div>`;
+  const king = st.querySelector('.king'), ll = st.querySelector('.ll');
+  const dk = st.querySelectorAll('.dk'), cds = st.querySelectorAll('.cd'), sl = st.querySelector('.slot'), kc = st.querySelectorAll('.kc');
+  const placeKing = back => { king.style.transform = back ? `translate(${slot.x}px,${slot.y}px) rotate(0deg)` : `translate(${kx}px,${ky}px) rotate(7deg)`; };
+  placeKing(false);
+  api.ar = W/H; api.stage = st;
+  api.set = lights => {
+    const on = !!(lights && lights.cards);
+    const back = on && lights.kings === pc.kings;                    // the first king put back in the deck
+    const ghost = on && !back && lights.cards === pc.total;           // counted as 52 with the king taken out
+    placeKing(back);
+    cds.forEach(c => c.classList.toggle('on', on));
+    sl.classList.toggle('on', ghost);
+    kc.forEach(c => c.classList.toggle('on', back));
+    dk.forEach(d => { d.setAttribute('d', back || ghost ? full : notched); d.classList.toggle('on', on); });
+    if (on) { ll.textContent = `${lights.cards} cards, ${lights.kings} kings`; ll.style.opacity = 1; } else ll.style.opacity = 0;
+    return on && lights.cards === pc.asked.cards && lights.kings === pc.asked.kings;
+  };
+};
+
+/* dots: a dot plot; the working's mark; the dots below and above it counted */
+PICS.dots = (pc, api) => {
+  const [s0, s1] = pc.scale, W = 480, H = 190, L0 = 30, L1 = 450, base = 132, r = 5.2;
+  const X = v => L0 + (v - s0)*(L1 - L0)/(s1 - s0);
+  let ticks = '', labs = '', dots = '';
+  for (let v = s0; v <= s1; v++) { const big = v % 5 === 0; ticks += `M${X(v)},${base - (big ? 6 : 3)} V${base + (big ? 6 : 3)} `; if (big) labs += lab(X(v), base + 20, W, H, String(v), 'sm'); }
+  const seen = {}, vals = [...pc.values].sort((a, b) => a - b), pos = [];
+  vals.forEach(v => { const j = seen[v] = (seen[v] || 0) + 1; const y = base - 14 - (j - 1)*13; pos.push({ v, y }); dots += `<circle class="inkf" cx="${X(v)}" cy="${y}" r="${r}"/>`; });
+  const top = base - 14 - 13*(Math.max(...Object.values(seen)) - 1) - r;
+  const rg = Regions();
+  rg.add('mk', rr(-2.6, -(base - top + 16), 5.2, base - top + 24, 2.6), { cls: 'move flat' });
+  const by = top - 26;
+  const st = el('div', 'stage');
+  st.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
+    <line class="ask" x1="${X(pc.asked)}" y1="${by - 14}" x2="${X(pc.asked)}" y2="${base + 10}"/>
+    ${rg.under}
+    <line class="ink" x1="${L0 - 10}" y1="${base}" x2="${L1 + 10}" y2="${base}"/><path class="ink thin" d="${ticks}"/>${dots}
+    ${rg.over}
+    <path class="stroke-lit brl" d="" style="opacity:0"/><path class="stroke-lit brr" d="" style="opacity:0"/>
+    </svg>` + labs
+    + `<div class="lab ll cnl" style="opacity:0"></div><div class="lab ll cnr" style="opacity:0"></div><div class="lab ll cnm pl" style="opacity:0"></div>`;
+  const mks = st.querySelectorAll('.rg-mk'), brl = st.querySelector('.brl'), brr = st.querySelector('.brr');
+  const cl = st.querySelector('.cnl'), crr = st.querySelector('.cnr'), cm = st.querySelector('.cnm');
+  const bracket = (a, b) => `M${a},${by + 7} V${by} H${b} V${by + 7}`;
+  api.ar = W/H; api.stage = st;
+  api.set = lights => {
+    const fade = e => e.style.opacity = 0;
+    if (!lights || lights.mark == null) { light(st, null); [brl, brr, cl, crr, cm].forEach(fade); return false; }
+    const m = lights.mark, below = vals.filter(v => v < m), above = vals.filter(v => v > m);
+    moveTo(mks, `translate(${X(m)}px,${base + 6}px)`);
+    light(st, { mk: 1 });
+    if (below.length) { brl.setAttribute('d', bracket(X(below[0]) - r - 2, X(m) - 7)); brl.style.opacity = 1; cl.textContent = below.length; moveLab(cl, (X(below[0]) - r - 2 + X(m) - 7)/2, by - 13, W, H); cl.style.opacity = 1; } else { fade(brl); fade(cl); }
+    if (above.length) { brr.setAttribute('d', bracket(X(m) + 7, X(above[above.length - 1]) + r + 2)); brr.style.opacity = 1; crr.textContent = above.length; moveLab(crr, (X(m) + 7 + X(above[above.length - 1]) + r + 2)/2, by - 13, W, H); crr.style.opacity = 1; } else { fade(brr); fade(crr); }
+    cm.innerHTML = String(m); moveLab(cm, X(m), base + 44, W, H); cm.style.opacity = 1;
+    return m === pc.asked;
+  };
+};
+
+function picture(g){
+  const pc = g.picture, wrap = el('div', 'pic t-neutral'), id = 'g' + (uid++);
+  const api = { el: wrap, ar: 2, extra: 0, set(){ return false; }, refit: null, stage: null, after: null };
+  (PICS[pc.kind] || (() => {}))(pc, api, wrap, id, g);
+  if (api.stage) wrap.appendChild(api.stage);
+  if (api.after) wrap.appendChild(api.after);
+  const set0 = api.set;
+  api.set = (lights, tone) => {
+    ['t-right','t-wrong','t-neutral'].forEach(c => wrap.classList.remove(c));
+    wrap.classList.add('t-' + (tone || 'neutral'));
+    const m = set0(lights);
+    wrap.classList.toggle('merged', !!m && tone !== 'wrong');
+  };
+  api.fit = (bw, bh) => {
+    const st = api.stage; if (!st) return;
+    if (api.ar) { const avail = bh - api.extra; const w = Math.max(60, Math.min(bw, avail*api.ar)); st.style.width = w + 'px'; st.style.height = (w/api.ar) + 'px'; if (api.refit) api.refit(); }
+    else {
+      st.style.transform = ''; st.style.width = ''; st.style.height = '';
+      const tw = st.offsetWidth, th = st.offsetHeight; const sc = Math.min(1, bw/tw, bh/th);
+      st.style.transform = sc < 1 ? `scale(${sc})` : ''; st.style.transformOrigin = 'center';
+      if (api.refit) api.refit();
+    }
+  };
+  return api;
+}
+
+/* ---------------- sheets ---------------- */
+function buildSheets(){
+  const g = G[S.p];
+  S.sheets = g.workings.map((w, k) => {
+    const e = el('div', 'sheet'); e.dataset.k = k; e.appendChild(el('div', 'edge'));
+    const lines = w.lines.map(t => { const ln = el('div', 'ln'); const inner = el('div', '', t); ln.appendChild(inner); tex(inner); if (/frac/.test(t)) ln.classList.add('frac'); e.appendChild(ln); return ln; });
+    $('#sheets').appendChild(e);
+    const sh = { k, el: e, lines, x: 0, y: 0, r: 0, s: 1, vx: 0, vy: 0, tx: 0, ty: 0, tr: 0, ts: 1, place: 'fan', drag: null, w: 0, h: 0 };
+    attach(sh);
+    return sh;
+  });
+  S.order = [0,1,2];
+}
+function sizeSheets(){
+  const w = L.sheetW;
+  S.sheets.forEach(sh => { sh.el.style.width = w + 'px'; sh.lines.forEach(l => { l.style.minHeight = ''; l.style.fontSize = ''; l.classList.remove('wrap'); }); });
+  // a long line first gets a little smaller, then wraps, so it never runs off the glass
+  S.sheets.forEach(sh => sh.lines.forEach(l => {
+    const inner = l.firstChild; if (inner.scrollWidth <= inner.clientWidth + 1) return;
+    if (!L.phone) { l.style.fontSize = '.9em'; if (inner.scrollWidth <= inner.clientWidth + 1) return; }
+    l.style.fontSize = ''; l.classList.add('wrap');
+  }));
+  for (let i = 0; i < 3; i++) {
+    let m = 0; S.sheets.forEach(sh => m = Math.max(m, sh.lines[i].offsetHeight));
+    S.sheets.forEach(sh => sh.lines[i].style.minHeight = m + 'px');
+  }
+  S.sheets.forEach(sh => { sh.w = sh.el.offsetWidth; sh.h = sh.el.offsetHeight; });
+  L.sheetH = S.sheets.length ? Math.max(...S.sheets.map(s => s.h)) : 150;
+}
+
+/* ---------------- layout ---------------- */
+// The app's station strip alone at the top left (the twelve marks that shared the top are gone: the shell's
+// bottom row does their job). Returns the strip's bottom edge; the section eyebrow and the question go under it.
+function placeStrip(phone){
+  const m = phone ? 16 : 28, top = phone ? 8 : 14;
+  Object.assign(fxst.style, { left: m + 'px', top: top + 'px' });
+  return fxst.children.length ? top + fxst.offsetHeight : 0;
+}
+// half width and half height of a w×h sheet turned r degrees and scaled s
+function ext(w, h, r, s){ const a = Math.abs(r)*Math.PI/180, c = Math.cos(a), n = Math.sin(a); return [(w*c + h*n)*s/2, (h*c + w*n)*s/2]; }
+// The bottom row (FXApp.parts) is fixed at the bottom centre, and nothing may sit under it. Its room
+// (FXApp.partsRoom) starts at L.cut: that line is now the sheets' bottom edge, as the window's edge was before.
+// A sheet that reaches below it (sinking on a short window, peeking on the phone, dragged down) fades out above
+// the line instead of being cut there; see frame().
+const FADE = () => L.phone ? 14 : 30;
+function capHeight(w){
+  const m = $('#capm'), f = m.querySelector('.f'), y = m.querySelector('.y'), g = G[S.p];
+  m.style.width = w + 'px';
+  let fh = 0; g.workings.forEach(wk => { f.innerHTML = wk.found; tex(f); fh = Math.max(fh, f.offsetHeight); });
+  y.innerHTML = g.why; tex(y);
+  return fh + y.offsetHeight + 8;
+}
+function layout(){
+  const vw = innerWidth, vh = innerHeight, phone = vw < 700;
+  S.phone = phone; document.body.classList.toggle('phone', phone);
+  document.body.classList.toggle('short', !phone && vh < 820);
+  L.vw = vw; L.vh = vh; L.phone = phone;
+  L.room = roomNow();                                  // read every time: the row's height follows the window
+  L.cut = vh - L.room;
+  const lit = !!S.onLight;
+  document.body.classList.toggle('plit', phone && lit);
+  const qw = $('#qwrap');
+  const top = placeStrip(phone);
+  $('#qtext').classList.toggle('long', G[S.p].question.length > 150);
+  L.sheetW = phone ? vw - 32 : Math.min(420, Math.floor((vw - 120)/3));
+  sizeSheets();
+  const sh = L.sheetH;
+  let T = {};
+  if (!phone) {
+    const side = 232, sym = vw - 2*(side + 22 + 16) >= 760;
+    const tw = sym ? Math.min(880, vw - 2*(side + 22 + 16)) : vw - 32 - 16 - side - 22;
+    const tx = sym ? (vw - tw)/2 : 32;
+    const hasEx = !!$('#exhibit').children.length;
+    const qwW = hasEx ? (sym ? Math.min(1080, vw - 160) : vw - tx - 32) : tw;
+    const qwX = hasEx && sym ? (vw - qwW)/2 : tx;
+    Object.assign(qw.style, { left: qwX + 'px', width: qwW + 'px', top: (top + (vh < 820 ? 16 : 22)) + 'px' });
+    const qb = qw.getBoundingClientRect();
+    const capW = Math.min(660, vw - 48);
+    L.capH = capHeight(capW);
+    T.x = tx; T.w = tw; T.y = qb.bottom + 24;
+    // The fan stands on L.cut (every sheet's lowest corner on or above it). The light's height is worked out as
+    // before the row: when the window is short, the light keeps its room as if the sheets sank partly below that
+    // line (they sank below the window's edge then). Where they actually stand:
+    //  - at rest, on L.cut, unless that brings them within 16px of the light (the caption's room is empty then);
+    //  - with a sheet on the light, the two left sink as far as the caption needs, keeping at least 44px of each in
+    //    view (the phone's peek). The part below L.cut fades out above the row's room (frame()).
+    const DY = [8,0,12], RR = [-2.4,.9,2.3];
+    const restCY = Math.min(...[0,1,2].map(i => L.cut - DY[i] - ext(L.sheetW, sh, RR[i], 1)[1]));
+    const topOff = Math.min(...[0,1,2].map(i => DY[i] - ext(L.sheetW, sh, RR[i], 1)[1]));   // fan top - fanCY
+    const want = Math.min(300, Math.max(220, sh*.84 + 40));
+    const avail = restCY + topOff - L.capH - 30 - T.y;
+    const sink = clamp(want - avail, 0, sh*.48);
+    T.h = clamp(avail + sink, 190, 440);
+    const lowest = L.cut - 44 - topOff;
+    const fanAt = above => Math.max(restCY, Math.min(above + 16 - topOff, lowest));
+    const fanRest = fanAt(T.y + T.h), fanLit = fanAt(T.y + T.h + 14 + L.capH);
+    const fanCY = lit ? fanLit : fanRest;
+    L.fanDown = lit && fanLit > fanRest + .5;            // liftFromLight() then lays the page out again
+    L.homes = [0,1,2].map(i => ({ x: vw/2 + (i-1)*(L.sheetW + 26), y: fanCY + DY[i], r: RR[i], s: 1 }));
+    const ls = Math.min(.84, Math.max(.6, (T.w*0.42)/L.sheetW), (T.h - 24)/sh);
+    L.light = { x: T.x + 26 + L.sheetW*ls/2, y: T.y + T.h/2, r: -1.4, s: ls };
+    const px = T.x + 26 + L.sheetW*ls + 30;
+    L.pic = { x: px - T.x, y: 16, w: T.x + T.w - 22 - px, h: T.h - 32 };
+    { const cx = clamp(px + (T.x + T.w - 22 - px)/2, capW/2 + 24, vw - capW/2 - 24); L.cap = { x: cx - capW/2, w: capW, y: T.y + T.h + 14 }; }
+    L.chips = { x: T.x + T.w + 22, w: Math.min(side, vw - (T.x + T.w + 22) - 16) };
+  } else {
+    Object.assign(qw.style, { left: '16px', width: (vw - 32) + 'px', top: (top + 12) + 'px' });
+    const qb = qw.getBoundingClientRect();
+    const peek = lit;
+    // the fan stands on L.cut, above the bottom row's room; with a sheet on the light the other two peek out from
+    // that line as they peeked from the window's edge before the row (the rest of them fades out above it)
+    const fanBottom = peek ? L.cut - 44 + sh : L.cut, fanTop = peek ? L.cut - 44 - 2*12 : fanBottom - sh - 2*20;
+    $('#chips').style.width = (vw - 32) + 'px';            // measured at the phone width, also after a resize from desktop
+    const chipH = $('#chips').offsetHeight || 54;
+    L.capH = capHeight(vw - 32);
+    const nextH = 42;
+    const capH = peek ? L.capH + nextH + 6 : 6;
+    T.x = 16; T.w = vw - 32; T.y = qb.bottom + 12;
+    const chipY = fanTop - 10 - chipH;
+    // at rest the light may go down to 110 (v3: 150) so the longest question (the library table) still clears
+    // the chips now that the station strip takes a row at the top; with a sheet on the light it keeps 150
+    T.h = clamp(chipY - capH - 8 - T.y, peek ? 150 : 110, peek ? 520 : 360);
+    L.homes = [0,1,2].map(rank => ({ x: vw/2, y: fanBottom - sh/2 - rank*(peek ? 12 : 20), r: [0,-1.6,1.4][rank], s: [1,.965,.93][rank] }));
+    const ls = Math.min(1, (T.w - 12)/L.sheetW);
+    L.light = { x: T.x + T.w/2, y: T.y + 6 + sh*ls/2, r: 0, s: ls };
+    const py = 6 + sh*ls + 4;
+    L.pic = { x: 4, y: py, w: T.w - 8, h: T.h - py - 4 };
+    L.cap = { x: T.x, w: T.w, y: T.y + T.h + 8 };
+    L.next = { y: L.cap.y + L.capH + 2 };
+    L.chips = { x: 16, y: chipY, w: vw - 32, h: chipH };
+  }
+  L.table = T;
+  placeTable(T);
+  const cap = $('#cap'); Object.assign(cap.style, { left: L.cap.x + 'px', top: L.cap.y + 'px', width: L.cap.w + 'px' });
+  const ch = $('#chips'), nx = $('#next');
+  if (!phone) {
+    Object.assign(ch.style, { left: L.chips.x + 'px', width: L.chips.w + 'px', display: L.chips.w < 150 ? 'none' : 'flex' });
+    const tot = ch.offsetHeight + 18 + 42;
+    const top = T.y + T.h/2 - tot/2;
+    ch.style.top = top + 'px';
+    Object.assign(nx.style, { left: L.chips.x + 'px', top: (top + ch.offsetHeight + 18) + 'px', right: '' });
+  } else {
+    Object.assign(ch.style, { left: L.chips.x + 'px', top: L.chips.y + 'px', width: L.chips.w + 'px', display: 'flex' });
+    Object.assign(nx.style, { left: '', right: '16px', top: L.next.y + 'px' });
+  }
+  const pic = $('#pic'); Object.assign(pic.style, { left: L.pic.x + 'px', top: L.pic.y + 'px', width: L.pic.w + 'px', height: L.pic.h + 'px' });
+  if (S.pic) S.pic.fit(L.pic.w, L.pic.h);
+  placeAll(true);
+}
+function placeTable(T){
+  const lt = $('#lt'); Object.assign(lt.style, { left: T.x + 'px', top: T.y + 'px', width: T.w + 'px', height: T.h + 'px' });
+  const sp = $('#spill'); const ex = Math.max(160, T.w*0.28);
+  const x0 = T.x - ex, x1 = T.x + T.w + ex, y0 = T.y - ex*0.8;
+  Object.assign(sp.style, { left: x0 + 'px', top: y0 + 'px', width: (x1 - x0) + 'px', height: (T.y + T.h + ex*0.8 - y0) + 'px' });
+}
+
+/* targets */
+function setT(sh, p){ sh.tx = p.x; sh.ty = p.y; sh.tr = p.r; sh.ts = p.s; }
+function homeOf(sh){
+  if (!L.phone) return L.homes[sh.k];
+  const fan = S.order.filter(k => { const s = S.sheets[k]; return s && s.place !== 'light' && s.place !== 'pair-top'; });
+  return L.homes[Math.max(0, fan.indexOf(sh.k))];
+}
+function placeAll(resize){
+  S.sheets.forEach(sh => {
+    if (sh.drag || sh.leaving) return;
+    if (sh.place === 'fan') setT(sh, homeOf(sh));
+    else if (sh.place === 'light') setT(sh, L.light);
+    else if (sh.place === 'pair-bottom') setT(sh, homeOf(sh));
+  });
+  if (S.pair) {
+    // a pair is taller than one sheet: it rises until all of it is in view and clear of the bottom row
+    const b = S.pair.bottom, t = S.pair.top;
+    const hh = ext(b.w, Math.max(b.el.offsetHeight, t.el.offsetHeight), b.tr || 0, b.ts || 1)[1];
+    if (b.ty + hh > L.cut) b.ty = L.cut - hh;
+    t.tx = b.tx; t.ty = b.ty; t.tr = b.tr; t.ts = b.ts;
+  }
+  zOrder();
+}
+function zOrder(){
+  if (!L.phone) return;
+  const fan = S.order.filter(k => S.sheets[k] && S.sheets[k].place !== 'light');
+  fan.slice().reverse().forEach((k, i) => { const s = S.sheets[k]; if (!s.drag) s.el.style.zIndex = 10 + i*2; });
+  if (S.pair) S.pair.top.el.style.zIndex = +S.pair.bottom.el.style.zIndex + 1;
+}
+
+/* ---------------- physics ---------------- */
+let lastT = performance.now(), leaving = [];
+function frame(now){
+  const dt = Math.min(2.5, (now - lastT)/16.67); lastT = now;
+  const T = L.table || {x:0,y:0,w:1,h:1}, tcx = T.x + T.w/2, tcy = T.y + T.h/2;
+  S.sheets.concat(leaving).forEach(sh => {
+    if (REDUCE && !sh.drag) { sh.x = sh.tx; sh.y = sh.ty; sh.r = sh.tr; sh.s = sh.ts; sh.vx = sh.vy = 0; }
+    const k = sh.drag ? .26 : .11, dmp = sh.drag ? .62 : .74;
+    sh.vx = (sh.vx + (sh.tx - sh.x)*k*dt) * Math.pow(dmp, dt);
+    sh.vy = (sh.vy + (sh.ty - sh.y)*k*dt) * Math.pow(dmp, dt);
+    sh.x += sh.vx*dt; sh.y += sh.vy*dt;
+    const tilt = sh.drag ? clamp(sh.vx*.45, -7, 7) : 0;
+    sh.r += ((sh.tr + tilt) - sh.r) * Math.min(1, .16*dt);
+    const ts = sh.ts * (sh.drag ? 1.035 : 1);
+    sh.s += (ts - sh.s) * Math.min(1, .16*dt);
+    const tf = `translate3d(${(sh.x - sh.w/2).toFixed(2)}px,${(sh.y - sh.h/2).toFixed(2)}px,0) rotate(${sh.r.toFixed(3)}deg) scale(${sh.s.toFixed(4)})`;
+    if (tf !== sh.tf) { sh.el.style.transform = tf; sh.tf = tf; }
+    // below L.cut (the bottom row's room) nothing of a sheet is drawn: a sheet that reaches it fades out above the
+    // line, over at most FADE px (less when it only just reaches it, so settling never flickers)
+    let mk = '';
+    if (L.cut != null) {
+      const a = sh.r*Math.PI/180, ca = Math.cos(a), sa = Math.abs(Math.sin(a));
+      const over = sh.y + ext(sh.w, sh.h, sh.r, sh.s)[1] - L.cut;
+      if (over > .5) {
+        // the cut in the sheet's own frame, measured from its top, low enough nowhere along its turned width
+        const c = ((L.cut - sh.y)/sh.s - sh.w/2*sa)/ca + sh.h/2, f = Math.min(FADE(), over*2);
+        mk = `linear-gradient(to bottom,#000 ${(c - f).toFixed(1)}px,transparent ${c.toFixed(1)}px)`;
+      }
+    }
+    if (mk !== sh.mk) { sh.mk = mk; sh.el.style.webkitMaskImage = mk; sh.el.style.maskImage = mk; }
+    const dx = tcx - sh.x, dy = tcy - sh.y, dist = Math.hypot(dx, dy) || 1;
+    const near = clamp(1 - dist/700, 0, 1);
+    const sx = clamp(50 + dx/dist*60, -10, 110), sy = clamp(50 + dy/dist*70, -20, 120);
+    const key = near.toFixed(2) + sx.toFixed(0) + sy.toFixed(0);
+    if (key !== sh.key) { sh.key = key; sh.el.style.setProperty('--near', near.toFixed(3)); sh.el.style.setProperty('--sx', sx.toFixed(0) + '%'); sh.el.style.setProperty('--sy', sy.toFixed(0) + '%'); }
+  });
+  const dragging = S.sheets.find(s => s.drag && s.drag.started);
+  $('#lt').classList.toggle('hover', !!dragging && overTable(dragging));
+  requestAnimationFrame(frame);
+}
+function settle(){ S.sheets.forEach(sh => { sh.x = sh.tx; sh.y = sh.ty; sh.r = sh.tr; sh.s = sh.ts; sh.vx = sh.vy = 0; }); }
+
+/* ---------------- drag ---------------- */
+function rectOf(sh, useT){ const x = useT ? sh.tx : sh.x, y = useT ? sh.ty : sh.y, s = useT ? sh.ts : sh.s; return { l: x - sh.w*s/2, r: x + sh.w*s/2, t: y - sh.h*s/2, b: y + sh.h*s/2 }; }
+function overlap(a, b){ const A = rectOf(a, true), B = rectOf(b, true); const w = Math.max(0, Math.min(A.r, B.r) - Math.max(A.l, B.l)), h = Math.max(0, Math.min(A.b, B.b) - Math.max(A.t, B.t)); return (w*h) / ((B.r-B.l)*(B.b-B.t)); }
+function overTable(sh){ const T = L.table, x = sh.tx, y = sh.ty; return x > T.x && x < T.x + T.w && y > T.y && y < T.y + T.h; }
+function attach(sh){
+  const e = sh.el;
+  e.addEventListener('pointerdown', ev => {
+    if (S.finished || sh.leaving) return;
+    ev.preventDefault(); try { e.setPointerCapture(ev.pointerId); } catch(err){}
+    sh.drag = { ox: ev.clientX - sh.x, oy: ev.clientY - sh.y, sx: ev.clientX, sy: ev.clientY, moved: 0 };
+    e.classList.add('lift'); e.style.zIndex = ++S.z + 100;
+  });
+  e.addEventListener('pointermove', ev => {
+    if (!sh.drag) return;
+    const d = sh.drag; d.moved = Math.max(d.moved, Math.hypot(ev.clientX - d.sx, ev.clientY - d.sy));
+    if (d.moved > 6 && !d.started) { d.started = true; pickUp(sh); }
+    if (d.started) { sh.tx = ev.clientX - d.ox; sh.ty = ev.clientY - d.oy; sh.tr = L.phone ? 0 : sh.tr; sh.ts = 1; }
+  });
+  const end = () => {
+    if (!sh.drag) return;
+    const d = sh.drag; sh.drag = null; e.classList.remove('lift');
+    if (!d.started) { tap(sh); zOrder(); return; }
+    drop(sh);
+  };
+  e.addEventListener('pointerup', end); e.addEventListener('pointercancel', end);
+}
+function pickUp(sh){
+  if (S.pair && (S.pair.top === sh || S.pair.bottom === sh)) unpair();
+  if (sh.place === 'light') liftFromLight(sh);
+  sh.place = 'held';
+}
+let lastTap = { k: -1, t: 0 };
+function tap(sh){
+  const now = performance.now();
+  if (!L.phone && lastTap.k === sh.k && now - lastTap.t < 380) { lastTap = { k: -1, t: 0 }; if (sh.place !== 'light') layOnLight(sh); return; }
+  lastTap = { k: sh.k, t: now };
+  if (L.phone && sh.place === 'fan') {
+    // phone: a tap on the front sheet sends it to the back of the stack; a tap on a sheet behind brings it forward
+    const fan = S.order.filter(k => S.sheets[k] && S.sheets[k].place === 'fan');
+    if (fan[0] === sh.k && fan.length > 1) S.order = S.order.filter(k => k !== sh.k).concat([sh.k]);
+    else S.order = [sh.k].concat(S.order.filter(k => k !== sh.k));
+    placeAll();
+  }
+  else if (!L.phone && sh.place !== 'light') { sh.el.style.zIndex = ++S.z + 100; }
+}
+function drop(sh){
+  if (overTable(sh)) { layOnLight(sh); return; }
+  let best = null, bo = .45;
+  S.sheets.forEach(o => { if (o === sh || o.place === 'light' || o.leaving) return; const v = overlap(sh, o); if (v > bo) { bo = v; best = o; } });
+  if (best) { pairUp(sh, best); return; }
+  // dropped on empty space: back to its place
+  sh.place = 'fan';
+  if (L.phone) S.order = [sh.k].concat(S.order.filter(k => k !== sh.k));
+  else sh.el.style.zIndex = ++S.z + 100;
+  if (L.phone && !S.onLight) layout(); else placeAll();
+}
+
+/* ---------------- lay over ---------------- */
+function pairUp(top, bottom){
+  if (S.pair) unpair();
+  if (bottom.place === 'held') bottom.place = 'fan';
+  S.pair = { top, bottom };
+  bottom.place = 'pair-bottom'; top.place = 'pair-top';
+  if (L.phone) { S.order = [bottom.k].concat(S.order.filter(k => k !== bottom.k)); }
+  placeAll();
+  top.tx = bottom.tx; top.ty = bottom.ty; top.tr = bottom.tr; top.ts = bottom.ts;
+  top.el.style.zIndex = ++S.z + 100; if (!L.phone) bottom.el.style.zIndex = S.z + 99;
+  zOrder();
+  const W = G[S.p].workings;
+  top.el.classList.add('over');
+  for (let i = 0; i < 3; i++) {
+    const eq = W[top.k].lines[i] === W[bottom.k].lines[i];
+    if (!eq) {
+      // where they differ, each version gets its own line: the top sheet's above, the other's below, both readable
+      const a = top.lines[i], b = bottom.lines[i], ha = a.offsetHeight, hb = b.offsetHeight;
+      const ca = getComputedStyle(a), cb = getComputedStyle(b);
+      a.style.paddingBottom = (parseFloat(ca.paddingBottom) + hb + 2) + 'px';
+      b.style.paddingTop = (parseFloat(cb.paddingTop) + ha + 2) + 'px';
+    }
+    top.lines[i].classList.add(eq ? 'fuse' : 'dt');
+    bottom.lines[i].classList.add(eq ? 'hide' : 'db');
+    if (!eq) { top.lines[i].classList.add('pulse'); bottom.lines[i].classList.add('pulse'); }
+  }
+  [top, bottom].forEach(q => q.h = q.el.offsetHeight);   // the pair is taller now: keep its true height so it stays in view
+  placeAll();
+}
+function unpair(){
+  if (!S.pair) return;
+  const { top, bottom } = S.pair; S.pair = null;
+  [top, bottom].forEach(s => { s.el.classList.remove('over'); s.lines.forEach(l => { l.classList.remove('fuse','hide','dt','db','pulse'); l.style.paddingTop = l.style.paddingBottom = ''; }); s.h = s.el.offsetHeight; });
+  if (bottom.place === 'pair-bottom') bottom.place = 'fan';
+  if (top.place === 'pair-top') top.place = 'fan';
+}
+
+/* ---------------- the light ---------------- */
+let capTimer = null, capTimer2 = null;
+function setTone(t){
+  S.tone = t;
+  document.body.classList.toggle('tr', t === 'right'); document.body.classList.toggle('tw', t === 'wrong');
+  S.sheets.forEach(s => { s.el.classList.toggle('tr', t === 'right' && s === S.onLight); s.el.classList.toggle('tw', t === 'wrong' && s === S.onLight); });
+}
+function layOnLight(sh, opt = {}){
+  const record = opt.record !== false;
+  if (S.pair && (S.pair.top === sh || S.pair.bottom === sh)) unpair();
+  if (S.pair) unpair();
+  if (S.onLight && S.onLight !== sh) { const o = S.onLight; o.place = 'fan'; o.el.classList.remove('onlight','tr','tw'); }
+  S.onLight = sh; sh.place = 'light'; sh.el.classList.add('onlight');
+  sh.el.style.zIndex = ++S.z + 100;
+  if (L.phone) S.order = S.order.filter(k => k !== sh.k).concat([sh.k]);
+  const w = G[S.p].workings[sh.k];
+  const tone = opt.tone || (opt.neutral ? 'neutral' : (w.right ? 'right' : 'wrong'));
+  const r = S.rec[S.p];
+  if (record && r.out == null && r.report == null) commit(S.p, w.right ? 'right' : 'wrong');
+  r.light = sh.k; r.lightTone = tone; r.laid = true;
+  document.body.classList.add('lit');
+  setTone(tone);
+  layout();
+  if (S.pic) { S.pic.fit(L.pic.w, L.pic.h); S.pic.set(w.lights, tone); }
+  caption(sh.k, tone, opt.instant);
+  updateNav();
+}
+function liftFromLight(sh){
+  S.onLight = null; sh.el.classList.remove('onlight','tr','tw');
+  if (S.pic && S.pic.unlit) S.pic.unlit();           // a picture the student works (the timeline) is theirs again
+  S.rec[S.p].light = null; S.rec[S.p].lightTone = null;
+  document.body.classList.remove('lit'); setTone(null);
+  caption(null);
+  if (L.phone || L.fanDown) layout();
+}
+function caption(k, tone, instant){
+  clearTimeout(capTimer); clearTimeout(capTimer2);
+  const f = $('#found'), y = $('#why');
+  S.capShown = false; updateNavNext();
+  if (k == null) { f.classList.remove('on'); y.classList.remove('on'); return; }
+  const g = G[S.p];
+  f.classList.remove('on'); y.classList.remove('on');
+  const fill = () => {
+    f.innerHTML = g.workings[k].found; tex(f); y.innerHTML = g.why; tex(y);
+    f.classList.toggle('tr', tone === 'right'); f.classList.toggle('tw', tone === 'wrong');
+    requestAnimationFrame(() => f.classList.add('on'));
+    capTimer2 = setTimeout(() => { y.classList.add('on'); S.capShown = true; updateNavNext(); }, instant ? 0 : 1200);
+  };
+  if (instant) fill(); else capTimer = setTimeout(fill, 380);
+}
+function updateNavNext(){ $('#next').classList.toggle('on', !!S.onLight && !!S.capShown); }
+function report(i){
+  const r = S.rec[S.p]; r.report = i;
+  commit(S.p, 'self', i);
+  const right = G[S.p].workings.findIndex(w => w.right);
+  const sh = S.sheets[right];
+  if (S.onLight !== sh) layOnLight(sh, { record: false, neutral: true });
+  updateNav();
+}
+
+/* ---------------- problems ---------------- */
+// A second press (a square of the bottom row) while the last problem is still leaving replaces the pending one:
+// the latest press wins, and two builds never stack their sheets on the page.
+let goTimer = null;
+function go(i, instant){
+  clearTimeout(goTimer);
+  S.sheets.forEach(sh => { sh.leaving = true; sh.drag = null; sh.tx = sh.x - L.vw*1.15; sh.tr = sh.r - 6; sh.el.style.pointerEvents = 'none'; leaving.push(sh);
+    setTimeout(() => { sh.el.remove(); leaving = leaving.filter(s => s !== sh); }, instant ? 0 : 1100); });
+  if (instant) { leaving.forEach(s => s.el.remove()); leaving = []; }
+  S.sheets = []; S.pair = null; S.onLight = null;
+  document.body.classList.remove('lit'); setTone(null); caption(null);
+  S.p = i; updateNav();
+  const qw = $('#qwrap');
+  const build = () => {
+    setQuestion();
+    const pic = $('#pic'); pic.innerHTML = ''; S.pic = picture(G[i]); pic.appendChild(S.pic.el);
+    pic.classList.toggle('live', !!S.pic.live);         // a picture the student works is not faded at rest
+    buildSheets();
+    layout();
+    S.sheets.forEach((sh, j) => { sh.x = sh.tx + (instant ? 0 : L.vw*0.9 + j*60); sh.y = sh.ty + (instant ? 0 : 30); sh.r = sh.tr + (instant ? 0 : 5); sh.s = sh.ts; });
+    const r = S.rec[i];
+    if (r.light != null) layOnLight(S.sheets[r.light], { record: false, instant: true, tone: r.lightTone });
+    qw.classList.remove('out');
+    updateNav();
+  };
+  if (instant) build(); else { qw.classList.add('out'); goTimer = setTimeout(build, 420); }
+}
+
+/* ---------------- ambient: bokeh + motes ---------------- */
+const bg = $('#bg'), air = $('#air'), bx = bg.getContext('2d'), ax = air.getContext('2d');
+let DPR = Math.min(2, devicePixelRatio || 1);
+const BOK = [
+  [.10,.20,150,.085,13,0],[.86,.15,175,.07,17,1.3],[.72,.46,92,.05,11,2.1],[.20,.58,118,.06,15,3.4],
+  [.95,.66,128,.06,19,.7],[.04,.90,160,.055,14,4.2],[.52,.05,104,.045,21,5.0],[.36,.30,64,.04,9,2.7],[.64,.86,140,.045,16,1.9]
+];
+const MOTES = Array.from({length: 46}, (_, i) => { const a = Math.sin(i*12.9898)*43758.5453, b = Math.sin(i*78.233)*12345.678; return { u: a - Math.floor(a), v: b - Math.floor(b), sp: .25 + ((i*7)%10)/14, ph: i*.7, sz: .6 + ((i*13)%10)/9 }; });
+function sizeCanvas(){ DPR = Math.min(2, devicePixelRatio || 1); [bg, air].forEach(c => { c.width = innerWidth*DPR; c.height = innerHeight*DPR; }); }
+function drawAmbient(t){
+  const W = innerWidth, H = innerHeight;
+  bx.setTransform(DPR,0,0,DPR,0,0); bx.clearRect(0,0,W,H);
+  BOK.forEach(([u,v,r,a0,per,ph], i) => { let a = a0;
+    const br = .72 + .28*Math.sin(t/per/1000*2*Math.PI + ph);
+    const x = u*W + Math.sin(t/23000 + ph)*10, y = v*H + Math.cos(t/29000 + ph)*8, R = r*(W < 700 ? .6 : 1)*(1 + .03*Math.sin(t/31000 + ph));
+    const col = i % 3 === 2 ? '214,170,140' : '236,217,166'; a = a*1.35;
+    const g = bx.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, `rgba(${col},${a*br*.9})`); g.addColorStop(.72, `rgba(${col},${a*br})`); g.addColorStop(.86, `rgba(${col},${a*br*.55})`); g.addColorStop(1, `rgba(${col},0)`);
+    bx.fillStyle = g; bx.beginPath(); bx.arc(x, y, R, 0, 7); bx.fill();
+  });
+  ax.setTransform(DPR,0,0,DPR,0,0); ax.clearRect(0,0,W,H);
+  const T = L.table; if (!T) return;
+  const lit = document.body.classList.contains('lit');
+  const tint = S.tone === 'right' ? '226,248,238' : S.tone === 'wrong' ? '255,236,226' : '255,250,232';
+  MOTES.forEach(m => {
+    const span = T.w + 160, top = T.y - 120, hgt = T.h + 200;
+    const x = T.x - 80 + m.u*span + Math.sin(t/7000*m.sp + m.ph)*14;
+    let y = top + ((m.v*hgt - t/1000*6*m.sp) % hgt + hgt) % hgt;
+    const inside = x > T.x && x < T.x + T.w && y > T.y && y < T.y + T.h;
+    const tw = .5 + .5*Math.sin(t/1600*m.sp + m.ph);
+    const a = (inside ? (lit ? .55 : .35) : .18) * tw;
+    ax.fillStyle = inside ? `rgba(${tint},${a})` : `rgba(236,217,166,${a})`;
+    ax.beginPath(); ax.arc(x, y, m.sz, 0, 7); ax.fill();
+  });
+}
+function ambient(t){ drawAmbient(t); if (!STILL && !REDUCE) requestAnimationFrame(ambient); }
+
+/* ---------------- hooks ---------------- */
+const idx = id => G.findIndex(g => g.id === id);
+window.__glass = {
+  go: i => go(typeof i === 'string' ? idx(i) : i), goNow: i => go(typeof i === 'string' ? idx(i) : i, true),
+  layOver: (a, b) => { const A = S.sheets[a], B = S.sheets[b]; if (A.place === 'light') liftFromLight(A); if (B.place === 'light') liftFromLight(B); pairUp(A, B); },
+  separate: () => { if (!S.pair) return; unpair(); placeAll(); },
+  trust: k => layOnLight(S.sheets[k]),
+  lift: () => { if (S.onLight) { const s = S.onLight; liftFromLight(s); s.place = 'fan'; placeAll(); } },
+  report: i => report(i),
+  next: () => $('#next').click(),
+  finish: () => finishStation(),
+  settle, layout,
+  dragTo: (k, x, y) => { const sh = S.sheets[k]; pickUp(sh); sh.tx = x; sh.ty = y; sh.x = x; sh.y = y; drop(sh); },
+  state: () => ({ p: S.p, id: G[S.p].id, tone: S.tone, rec: JSON.parse(JSON.stringify(S.rec)), onLight: S.onLight && S.onLight.k, pair: S.pair && [S.pair.top.k, S.pair.bottom.k], finished: S.finished,
+    sheets: S.sheets.map(s => ({ k: s.k, place: s.place, x: Math.round(s.x), y: Math.round(s.y), tx: Math.round(s.tx), ty: Math.round(s.ty), w: s.w, h: s.h, s: +s.s.toFixed(3) })), table: L.table, pic: L.pic,
+    year: S.pic && S.pic.hyear ? S.pic.hyear() : null, members: S.pic && S.pic.members ? S.pic.members() : null })
+};
+
+function applyState(st){
+  const instant = true;
+  const m = /^([a-z]+)(?::(\d))?$/.exec(st);
+  if (st === 'overlay') { go(0, instant); __glass.layOver(0, 1); }
+  else if (st === 'wrong') { go(0, instant); layOnLight(S.sheets[0], { instant }); }
+  else if (st === 'right') { go(0, instant); layOnLight(S.sheets[1], { instant }); }
+  else if (st === 'report') { go(0, instant); report(1); caption(S.onLight.k, 'neutral', true); }
+  else if (st === 'finish') {
+    // the twelfth problem revealed (its right working on the light), then the shell's card
+    const last = G.length - 1;
+    go(last, instant); layOnLight(S.sheets[G[last].workings.findIndex(w => w.right)], { instant });
+    finishStation();
+  }
+  else if (m && idx(m[1]) >= 0) { go(idx(m[1]), instant); if (m[2] != null) layOnLight(S.sheets[+m[2]], { instant }); }
+  settle();
+}
+
+/* ---------------- start ---------------- */
+async function start(){
+  sizeCanvas();
+  try { await Promise.race([document.fonts.ready, wait(2500)]); } catch(e){}
+  if (STATE !== 'start') S.typed = true;
+  go(0, true); settle();
+  if (STATE === 'start') {
+    S.sheets.forEach((sh, j) => { sh.x = sh.tx + 40*(j-1); sh.y = sh.ty + L.vh*0.5 + j*40; sh.r = sh.tr + (j-1)*6; });
+    if (STILL || REDUCE) settle();
+    typeCue();
+  } else applyState(STATE);
+  requestAnimationFrame(frame);
+  if (STILL || REDUCE) drawAmbient(9000); else requestAnimationFrame(ambient);
+  let rt = null;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { sizeCanvas(); layout(); if (STILL || REDUCE) drawAmbient(9000); }, 60); });
+  setTimeout(() => { layout(); if (S.onLight && S.pic) S.pic.set(G[S.p].workings[S.onLight.k].lights, S.tone); if (STATE !== 'start' || STILL) settle(); if (STILL || REDUCE) drawAmbient(9000); }, 900);
+}
+start();
+})();
+</script>
+</body>
+</html>

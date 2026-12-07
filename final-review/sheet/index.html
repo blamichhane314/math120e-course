@@ -1,0 +1,1201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Choose the formula</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="../app.css?v=1207">
+<script src="../content.js?v=1207"></script>
+<script src="../app.js?v=1207"></script>
+<style>
+:root{
+  --ink:#2a2110; --ink2:rgba(42,33,16,.66); --ink3:rgba(42,33,16,.5); --hair:rgba(42,33,16,.12);
+  --graphite:#4a4540; --paper:#fcfbf7; --ivory:#faf5e8;
+  --deskA:#efe9df; --deskB:#f6f2ea;
+  --m:21px;            /* math size on the sheet */
+  --slipW:360px; --slipF:20px;
+  --r-ink:#2f7f6f; --r-mark:#bfe5cf; --w-ink:#b4553d; --w-mark:#f4c6b4;   /* replaced from FX.tone at start */
+  --ease:cubic-bezier(.65,0,.35,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--deskB);color:var(--ink);font-family:Geist,system-ui,sans-serif;overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;min-height:100dvh}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.katex{white-space:nowrap;font-size:1em}
+.katex-display{margin:0}
+
+/* ---------------- the desk ---------------- */
+#desk{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(120% 90% at 62% 40%, #f4efe6 0%, var(--deskA) 70%, #ece5d9 100%);}
+#grain{position:absolute;inset:-4%;width:108%;height:108%;opacity:.32;mix-blend-mode:multiply}
+#light{position:fixed;inset:0;z-index:1;pointer-events:none;mix-blend-mode:screen}
+#haze{position:fixed;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(130% 110% at 52% 46%, rgba(248,246,241,0) 52%, rgba(248,246,241,.78) 88%, #f8f6f1 100%);}
+#shade{position:fixed;inset:0;z-index:40;pointer-events:none;mix-blend-mode:multiply}
+#leaves{position:fixed;inset:0;z-index:41;pointer-events:none;mix-blend-mode:multiply;opacity:.085;overflow:hidden}
+.cluster{position:absolute;filter:blur(6.5px);will-change:transform;transform-origin:var(--ox) var(--oy);
+  animation:sway var(--d) ease-in-out infinite alternate}
+.cluster svg{display:block;width:100%;height:100%;overflow:visible}
+.cluster .twig{transform-box:fill-box;transform-origin:0% 0%;animation:flutter var(--t) ease-in-out infinite alternate}
+@keyframes sway{0%{transform:rotate(calc(var(--a) * -1)) translate(0,0)}100%{transform:rotate(var(--a)) translate(var(--dx),var(--dy))}}
+@keyframes flutter{0%{transform:rotate(-3deg)}100%{transform:rotate(4deg)}}
+#light .lightpanes{animation:drift 26s ease-in-out infinite alternate, breathe 17s ease-in-out infinite alternate}
+.lightpanes{animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{0%{transform:translate(0,0)}100%{transform:translate(14px,6px)}}
+@keyframes breathe{0%{opacity:1}100%{opacity:.8}}
+html.still .cluster,html.still .twig,html.still .lightpanes,html.still #light .lightpanes{animation:none!important}
+
+/* ---------------- stage ---------------- */
+#stage{position:relative;z-index:10;min-height:100dvh;display:flex;align-items:flex-start;justify-content:center;
+  gap:72px;padding:40px 48px 0}
+#sheetWrap{position:relative;flex:0 0 auto}
+#sheet{position:relative;width:700px;background:var(--paper);border-radius:4px;transform:rotate(-.6deg);
+  padding:30px 34px 30px;
+  box-shadow:0 0 0 .5px rgba(42,33,16,.07),0 1px 1px rgba(42,33,16,.04),0 22px 48px -26px rgba(60,44,20,.30),0 6px 18px -10px rgba(60,44,20,.10);
+  transition:transform .9s var(--ease)}
+#sheet::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.5;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .22  0 0 0 .05 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
+#sheet h1{font-family:Newsreader,serif;font-weight:300;font-size:34px;letter-spacing:-.01em;margin:0 0 6px;line-height:1.1}
+.row{position:relative}
+.cells{display:flex;flex-wrap:nowrap;position:relative}
+.cells.wrap{flex-wrap:wrap;justify-content:center}
+.cell{position:relative;display:flex;justify-content:center;align-items:center;padding:calc(var(--m)*.82 + 7px) 6px calc(var(--m)*.36);
+  min-height:calc(var(--m)*2.3);font-size:var(--m);cursor:default}
+.cell .f{position:relative;z-index:2;display:inline-block;line-height:1.2}
+.glow{position:absolute;inset:-2px 4px;z-index:0;border-radius:40px;opacity:0;pointer-events:none;
+  background:radial-gradient(closest-side, rgba(255,236,196,.62), rgba(255,236,196,.24) 55%, rgba(255,236,196,0) 100%);
+  transform:scale(.92);transition:opacity .35s ease, transform .5s var(--ease)}
+.warm>.glow{opacity:1;transform:scale(1.04)}
+.gentle>.glow{opacity:.75;transform:scale(1);transition:opacity 1.1s ease, transform 1.2s var(--ease)}
+.hl,.bx{position:absolute;pointer-events:none;overflow:visible}
+.hl{z-index:3;mix-blend-mode:multiply}
+.bx{z-index:3}
+.subrow{height:0;overflow:hidden;transition:height .5s var(--ease)}
+.sub{display:inline-block;color:var(--graphite);font-size:calc(var(--m)*.92);padding:2px 0 calc(var(--m)*.6)}
+.sub .katex{color:var(--graphite)}
+.sub.right,.sub.right .katex{color:var(--r-ink)}
+.flag{position:absolute;z-index:4;height:19px;min-width:14px;background:linear-gradient(180deg,#fbf6e9,#f1e9d4);
+  border-radius:1.5px;transform:rotate(var(--fr,-5deg));transform-origin:50% 100%;
+  box-shadow:0 0 0 .5px rgba(42,33,16,.15),0 2px 3px -1px rgba(42,33,16,.18);
+  font-family:"Geist Mono",monospace;font-size:12px;letter-spacing:.02em;line-height:19px;color:var(--graphite);
+  padding:0 6px;white-space:nowrap;transition:transform .3s var(--ease)}
+.flag.right{background:linear-gradient(180deg,color-mix(in srgb,var(--r-mark) 55%,#fbf8ef),color-mix(in srgb,var(--r-mark) 85%,#efe8d6));
+  color:color-mix(in srgb,var(--r-ink) 80%,#2a2110);box-shadow:0 0 0 .5px color-mix(in srgb,var(--r-ink) 30%,transparent),0 2px 3px -1px rgba(42,33,16,.18)}
+.flag::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;border-radius:0 0 1.5px 1.5px;
+  background:linear-gradient(180deg,rgba(42,33,16,0),rgba(42,33,16,.07))}
+.flag:hover{transform:rotate(var(--fr,-5deg)) translateY(-2px)}
+
+/* ---------------- side: cue, stack, chips ---------------- */
+#side{position:relative;flex:0 0 var(--slipW);width:var(--slipW);display:flex;flex-direction:column;
+  transition:opacity .5s ease, filter .5s ease}
+#cue{font-family:Newsreader,serif;font-weight:300;font-size:28px;line-height:1.16;letter-spacing:-.014em;margin:0;min-height:1.16em;
+  color:var(--ink);transition:color 1.6s ease}
+#cue.rest{color:color-mix(in srgb,var(--ink) 84%,transparent)}
+#cue .caret{display:inline-block;width:1px;height:.9em;background:var(--ink2);margin-left:2px;vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#cueRow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+#cueSmall{font-size:15px;line-height:1.35;color:var(--ink2);margin:0;opacity:0}
+#cueSmall.on{animation:arrive .8s var(--ease) both}
+#stackline{display:flex;justify-content:space-between;align-items:baseline;margin:30px 2px 10px;
+  font-family:"Geist Mono",monospace;font-size:12px;letter-spacing:.06em;color:var(--ink3);text-transform:uppercase;
+  transition:opacity .5s ease, filter .5s ease}
+#stackline.hide{opacity:0;filter:blur(4px)}
+#count{letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#stack{position:relative;width:var(--slipW);transition:height .45s var(--ease)}
+#stackTitle{position:absolute;left:0;right:0;top:0;font-family:Newsreader,serif;font-weight:300;font-size:30px;letter-spacing:-.01em;
+  color:var(--ink2);pointer-events:none;opacity:0;padding:14px 4px}
+.slip{position:absolute;left:0;top:0;width:var(--slipW);overflow:hidden;background:var(--ivory);border-radius:3px;
+  padding:20px 24px 22px;font-family:Newsreader,serif;font-size:var(--slipF);line-height:1.42;font-weight:400;color:var(--ink);
+  box-shadow:0 0 0 .5px rgba(42,33,16,.10),0 1px 1px rgba(42,33,16,.05),0 12px 26px -18px rgba(60,44,20,.38);
+  transition:transform .55s var(--ease), box-shadow .4s ease, height .45s var(--ease);touch-action:none;user-select:none;-webkit-user-select:none}
+.slip::before{content:"";position:absolute;inset:0;border-radius:3px;pointer-events:none;opacity:.7;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .4  0 0 0 0 .33  0 0 0 0 .2  0 0 0 .06 0'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>")}
+.slip.under{cursor:pointer}
+.slip.under>*{visibility:hidden}
+.slip.under:hover{transform:var(--base) translateY(3px)!important}
+.slip.top{cursor:grab}
+.slip.lifted{cursor:grabbing;transition:none;box-shadow:0 0 0 .5px rgba(42,33,16,.10),0 30px 50px -24px rgba(60,44,20,.42),0 8px 16px -10px rgba(60,44,20,.2)}
+.slip table{border-collapse:collapse;margin:11px 0 1px;font-family:Geist,sans-serif;font-size:14px;line-height:1.3;font-variant-numeric:tabular-nums;color:var(--ink)}
+.slip th,.slip td{padding:3px 9px;text-align:right;border-bottom:1px solid var(--hair);font-weight:400}
+.slip th{font-weight:500;color:var(--ink2)}
+.slip td:first-child,.slip th:first-child{text-align:left;padding-left:0;color:var(--ink2)}
+.slip tr:last-child td,.slip tr:last-child th{border-bottom:0}
+.slip table.pt th,.slip table.pt td{text-align:center;padding:4px 9px;vertical-align:middle}
+.slip table.pt th:first-child{text-align:left;font-weight:400}
+.slip table.pt .katex{font-size:1.08em}
+#chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:22px}
+.glass{background:rgba(255,255,255,.56);-webkit-backdrop-filter:blur(22px) saturate(1.15);backdrop-filter:blur(22px) saturate(1.15);
+  border:1px solid var(--hair);box-shadow:inset 0 1px 0 rgba(255,255,255,.75);border-radius:4px}
+.chip{font-family:Geist,sans-serif;font-size:14px;color:var(--ink2);padding:9px 13px;transition:background .3s ease, color .3s ease, transform .4s var(--ease)}
+.chip:hover{color:var(--ink);background:rgba(255,255,255,.7)}
+.chip.over{background:rgba(255,255,255,.86);color:var(--ink);transform:translateY(-2px)}
+/* the station strip (app.js) heads the side column; the first number lines up with the cue */
+#side>.fxa-strip{flex-shrink:0;align-self:flex-start;margin:0 0 18px -9px}
+#side>.fxa-strip.tight .fxa-st:not(.cur) i{display:none}   /* too narrow for every name: as on the phone, only the current one */
+
+/* ---------------- flying things ---------------- */
+#fly{position:fixed;inset:0;z-index:30;pointer-events:none}
+#fly .slip{pointer-events:auto;transition:none}
+.given{position:fixed;left:0;top:0;z-index:5;color:var(--graphite);font-size:21px;white-space:nowrap;pointer-events:none;padding:2px 4px}
+#peek{position:fixed;z-index:45;width:min(var(--slipW),calc(100vw - 32px));opacity:0;pointer-events:none;
+  transition:opacity .35s ease, filter .35s ease;filter:blur(6px)}
+#peek.on{opacity:1;filter:blur(0);pointer-events:auto}
+#peek .slip{position:relative;transform:rotate(.5deg)}
+#peek .chip{display:inline-block;margin-top:10px;pointer-events:none;color:var(--ink)}
+/* a laid-down slip reopened (2026-12-07): its answer under the problem, in the sheet's ink; for the area problem the
+   normal curve, drawn as paint and proof draw it; for the table problems the values the line uses, marked with the
+   sheet's highlighter */
+.slip .ans{position:relative;margin-top:.6em;color:var(--ink);line-height:1.5}
+.slip .ans .katex{white-space:normal;color:var(--ink)}
+.slip .curve{display:block;margin:.55em 0 0;overflow:visible;color:var(--ink)}
+.slip .curve text{font-family:KaTeX_Main,'Times New Roman',serif;fill:currentColor}
+.slip .cmk{position:absolute;z-index:2;pointer-events:none;overflow:visible;mix-blend-mode:multiply}
+
+/* ---------------- a flag tapped open ---------------- */
+body.peeking #side{opacity:.22;filter:blur(3px)}
+.arrive{animation:arrive .8s var(--ease) both}
+@keyframes arrive{from{opacity:0;filter:blur(10px);transform:translateY(6px)}to{opacity:1;filter:blur(0);transform:none}}
+
+/* ---------------- 1024 and around ---------------- */
+@media (min-width:761px) and (max-width:1240px){
+  :root{--slipW:300px;--slipF:17px}
+  #stage{gap:36px;padding:28px 24px}
+  #cue{font-size:25px}
+  #cueSmall{font-size:14px}
+  #stackline{margin-top:20px}
+  #chips{margin-top:16px;gap:8px}
+  .chip{padding:8px 11px}
+  .slip{padding:15px 18px 17px}
+  .slip table{font-size:13px;margin-top:8px}
+  .slip th,.slip td{padding:2px 6px}
+  .slip table.pt th,.slip table.pt td{padding:3px 6px}
+}
+/* ---------------- a short window (2026-12-07) ----------------
+   The bottom row of squares takes its room at the foot of the window. When the side column cannot then hold the
+   tallest slip and the chips above the row, it takes the page's own smaller look (the values of
+   the block above, the slip keeping its width) and shows three slip edges under the top one instead of nine.
+   relayout() sets the class, never on the phone; html.settle holds transitions still while it tries the two looks. */
+html.short{--slipF:17px}
+html.short #cue{font-size:25px}
+html.short #cueSmall{font-size:14px}
+html.short #stackline{margin-top:20px}
+html.short #chips{margin-top:16px;gap:8px}
+html.short .chip{padding:8px 11px}
+html.short .slip{padding:15px 18px 17px}
+html.short .slip table{font-size:13px;margin-top:8px}
+html.short .slip th,html.short .slip td{padding:2px 6px}
+html.short .slip table.pt th,html.short .slip table.pt td{padding:3px 6px}
+html.settle #stack,html.settle .slip,html.settle .subrow,html.settle #sheet{transition:none!important}
+/* ---------------- phone ---------------- */
+@media (max-width:760px){
+  .slip .ttl{display:none}  /* the phone has no room for the table's title above the table */
+  :root{--m:15.5px;--slipW:calc(100vw - 32px);--slipF:16px}
+  html,body{height:100%;overflow:hidden}
+  /* the page itself does not scroll; only on a screen too short for the slip, the sheet at its least and the chips
+     does the column scroll, so the chips can always be reached. The column ends above the bottom row (its room,
+     from app.js, holds the 12px that was here). */
+  #stage{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;height:100dvh;min-height:0;
+    padding:12px 16px calc(var(--fxa-parts-room, 12px) + env(safe-area-inset-bottom));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+  #side{display:contents}
+  #side>.fxa-strip{order:-3;margin:0 0 6px -6px}
+  #head,#stackline,#stack,#chips{flex-shrink:0}
+  #head{order:-2;margin-bottom:8px}
+  #sheetWrap{order:-1;flex:1 1 auto;min-height:150px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    margin:0 -6px;padding:6px 6px 14px;touch-action:pan-y;
+    -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 8px,#000 calc(100% - 16px),transparent 100%);
+            mask-image:linear-gradient(180deg,transparent 0,#000 8px,#000 calc(100% - 16px),transparent 100%)}
+  #sheet{width:100%;padding:10px 8px 8px;transform:rotate(-.3deg)}
+  #sheet h1{font-size:22px;margin:0 0 0 6px}
+  .cells{justify-content:space-evenly}
+  .cells.wrap{column-gap:22px}
+  .cell{padding:calc(var(--m)*.5) 2px calc(var(--m)*.28);min-height:calc(var(--m)*2);flex:0 1 auto!important}
+  .cells.flagged .cell{padding-top:calc(var(--m)*.5 + 17px)}
+  html.live .cell{transition:padding .45s var(--ease)}
+  .sub{font-size:var(--m)}
+  .flag{font-size:14px;height:21px;line-height:21px;padding:0 4px;letter-spacing:-.03em;color:var(--ink2)}
+  #stackline{order:2;margin:10px 2px 6px;font-size:14px;letter-spacing:.03em}
+  #stack{order:3}
+  #chips{order:4;margin-top:12px;gap:7px}
+  #cue{font-size:21px;min-height:0;margin:0}
+  #cueRow{margin-top:4px}
+  #cueSmall{font-size:14px}
+  #stackTitle{font-size:22px;padding:8px 2px}
+  .slip{padding:12px 14px 13px;line-height:1.38}
+  .slip table{font-size:14px;margin-top:7px}
+  .slip th,.slip td{padding:2px 7px}
+  .slip table.pt th,.slip table.pt td{padding:2px 6px}
+  .chip{font-size:14px;padding:7px 10px}
+  .given{font-size:15px}
+}
+</style>
+</head>
+<body>
+<div id="desk"><svg id="grain" preserveAspectRatio="none" viewBox="0 0 1000 1000" aria-hidden="true">
+  <filter id="wood" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.0011 0.022" numOctaves="4" seed="7"/>
+    <feColorMatrix values="0 0 0 0 .55  0 0 0 0 .45  0 0 0 0 .32  0 0 0 -1.6 1.05"/>
+  </filter>
+  <rect width="1000" height="1000" filter="url(#wood)" opacity=".28"/>
+</svg></div>
+<svg id="light" aria-hidden="true"></svg>
+<div id="haze"></div>
+
+<main id="stage">
+  <div id="sheetWrap"><div id="sheet"><h1 id="title"></h1><div id="rows"></div></div></div>
+  <aside id="side">
+    <div id="head"><p id="cue"></p><div id="cueRow"><p id="cueSmall"></p></div></div>
+    <div id="stackline"><span id="sname"></span><span id="count"></span></div>
+    <div id="stack"><div id="stackTitle"></div></div>
+    <div id="chips"></div>
+  </aside>
+</main>
+
+<div id="fly"></div>
+<div id="peek"></div>
+<svg id="shade" aria-hidden="true"></svg>
+<div id="leaves" aria-hidden="true"></div>
+
+<script>
+(function(){
+const FX = window.FX, S = FX.sheet, TONE = FX.tone;
+const Q = new URLSearchParams(location.search);
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const STILL = Q.get('still') === '1' || RM;
+if (STILL) document.documentElement.classList.add('still');
+const WIDTHS = [[.5,.5],[.5,.5],[.333,.323,.342],[.5,.5],[1],[.4,.6],[.5,.5],[1],[.5,.5],[1],[1]];
+const NS = 'http://www.w3.org/2000/svg';
+const $ = s => document.querySelector(s);
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const slipById = {}; S.slips.forEach(s => slipById[s.id] = s);
+const STACKS = S.stacks.map(st => st.slips.slice());
+const SLIPS = STACKS.flat().map(id => slipById[id]);   // the slips in play (one stack of 19 since 2026-12-07)
+const phone = () => innerWidth <= 760;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const SLOW = RM ? .35 : 1;
+let instant = false;
+function anim(node, frames, opts){
+  if (instant) { const last = Object.assign({}, frames[frames.length-1]); delete last.offset; Object.assign(node.style, last); return Promise.resolve(); }
+  const o = Object.assign({fill:'forwards', easing:'cubic-bezier(.65,0,.35,1)'}, opts); o.duration = (o.duration || 400) * SLOW; if (o.delay) o.delay *= SLOW;
+  return node.animate(frames, o).finished;
+}
+const pause = ms => instant ? Promise.resolve() : wait(ms * SLOW);
+function rng(seed){ let x = 0; for (const ch of seed) x = (x*31 + ch.charCodeAt(0)) >>> 0; return () => { x = (x*1664525 + 1013904223) >>> 0; return x / 4294967296; }; }
+const big = t => t.replace(/\\tfrac/g, '\\dfrac');
+function tex(node, t, display){ katex.render((display ? '\\displaystyle ' : '') + t, node, {throwOnError:false}); return node; }
+function prose(node, html){ node.innerHTML = html.replace(/\\\$/g, '$'); renderMathInElement(node, {delimiters:[{left:'\\(', right:'\\)', display:false}], throwOnError:false}); return node; }
+const rs = document.documentElement.style;
+rs.setProperty('--r-ink', TONE.right.ink); rs.setProperty('--r-mark', TONE.right.marker);
+rs.setProperty('--w-ink', TONE.wrong.ink); rs.setProperty('--w-mark', TONE.wrong.marker);
+
+/* ---------------- state ---------------- */
+const rec = {};               // slip id -> {kind:'right'|'wrong'|'self', looked, phrase}
+let si = 0;                   // the stack on the desk
+let order = [];               // what is left of it; order[0] is on top
+let busy = false, showing = null, breaking = false, finished = false;
+const marks = {};             // target -> {right, wrong, box}
+const flagsAt = {};           // target -> [slip ids]
+const M = k => marks[k] || (marks[k] = {});
+
+/* ---------------- the sheet ---------------- */
+$('#title').textContent = S.title;
+$('#side').prepend(FXApp.strip('sheet'));
+
+/* ---------------- the bottom row (app.js, 2026-12-07) ----------------
+   One square for each slip in stack order (stacks set apart when there is more than one). The current square is the
+   slip in the hand, or else the slip on top of the stack. */
+const ALL = STACKS.flat();
+const nav = FXApp.parts('sheet', ALL.map(id => ({id, p:slipById[id].p})), go, STACKS.length > 1 ? {groups:STACKS.map(st => st.length)} : {});
+let curId = null, inHand = null;
+function markCur(id){ if (!id || id === curId) return; curId = id; nav.set(ALL.indexOf(id)); }
+// A square pressed: a slip laid down in this visit opens as its flag does (reopen); one still to do comes to the top
+// of the stack on the desk, or, from another stack, that stack is dealt with it on top. A press is ignored while a slip
+// is in the hand or being laid down, between stacks, and after the end.
+function go(i){
+  const id = ALL[i];
+  if (!id || busy || breaking || finished || drag) return;
+  if (rec[id]){ reopen(id); return; }
+  if ($('#peek').classList.contains('on')){ closePeek(); collapseSub(); }
+  const j = STACKS.findIndex(st => st.includes(id));
+  if (j === si) bringToTop(id); else jumpStack(j, id);
+}
+// the stack on the desk goes out of focus and the other stack is dealt; its name in the stack line blurs out and in
+async function jumpStack(j, id){
+  busy = true;
+  const old = [...$('#stack').querySelectorAll(':scope > .slip')];
+  $('#stackline').classList.add('hide');
+  if (!instant) await Promise.all(old.map(n => n.animate([{opacity:getComputedStyle(n).opacity, filter:'blur(0px)'}, {opacity:0, filter:'blur(6px)'}],
+    {duration:280*SLOW, easing:'cubic-bezier(.65,0,.35,1)', fill:'forwards'}).finished.catch(() => {})));
+  old.forEach(n => n.getAnimations().forEach(a => a.cancel()));
+  busy = false;
+  setStack(j, true, id);
+  $('#stackline').classList.remove('hide');
+}
+
+const cells = {}, subrows = {}, rowOf = {};
+S.rows.forEach((row, ri) => {
+  const r = el('div', 'row'), cs = el('div', 'cells'); r.appendChild(cs);
+  row.forEach((k, i) => {
+    const c = el('div', 'cell'); c.dataset.k = k; c.style.flex = '0 0 ' + (WIDTHS[ri][i]*100) + '%';
+    c.appendChild(el('div', 'glow'));
+    const f = el('span', 'f'); tex(f, S.formulas[k], true); c.appendChild(f);
+    cs.appendChild(c); cells[k] = c; rowOf[k] = ri;
+  });
+  const sr = el('div', 'subrow'); r.appendChild(sr); subrows[ri] = sr;
+  $('#rows').appendChild(r);
+});
+const cellOf = k => cells[k];
+const inkOf = k => cells[k].querySelector('.f');
+function inkBox(k){ const f = inkOf(k); return {x:f.offsetLeft, y:f.offsetTop, w:f.offsetWidth, h:f.offsetHeight}; }
+const sw = $('#sheetWrap');
+
+function fitSheet(){
+  if (!phone()) return;
+  let m = 15.5; rs.setProperty('--m', m + 'px');
+  document.querySelectorAll('.cells').forEach(c => c.classList.remove('wrap'));
+  const overflowing = () => [...document.querySelectorAll('.cells')].filter(r => {
+    let w = 0; r.querySelectorAll('.f').forEach(f => w += f.offsetWidth + 10); return w > r.clientWidth; });
+  if (overflowing().length){ m = 15; rs.setProperty('--m', m + 'px'); }
+  overflowing().forEach(r => r.classList.add('wrap'));
+}
+
+/* ---------------- marks: mint where found, salmon where they looked, graphite where it led ---------------- */
+function svgEl(cls, w, h){ const s = document.createElementNS(NS, 'svg'); s.setAttribute('class', cls); s.setAttribute('width', w.toFixed(1)); s.setAttribute('height', h.toFixed(1)); s.setAttribute('viewBox', `0 0 ${w.toFixed(1)} ${h.toFixed(1)}`); return s; }
+function blob(x0, x1, y0, hh, R){
+  const w = x1 - x0, N = Math.max(3, Math.round(w/26)); const top = [], bot = [];
+  for (let i = 0; i <= N; i++){ const x = x0 + w*i/N; top.push([x, y0 + R()*3]); bot.push([x, y0 + hh - 2 + R()*3]); }
+  return `M${(x0-3).toFixed(1)},${(y0+4).toFixed(1)} ` + top.map(p => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')
+    + ` Q${(x1+4).toFixed(1)},${(y0+hh*.5).toFixed(1)} ${(x1+1).toFixed(1)},${bot[N][1].toFixed(1)} ` + bot.reverse().map(p => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')
+    + ` Q${(x0-5).toFixed(1)},${(y0+hh*.55).toFixed(1)} ${(x0-3).toFixed(1)},${(y0+4).toFixed(1)} Z`;
+}
+/* right: a full, solid stroke of mint across the formula */
+function markRight(k, now){
+  M(k).right = true;
+  const c = cellOf(k), old = c.querySelector(':scope > .hl.r'); if (old) old.remove();
+  const b = inkBox(k), R = rng('r' + k), ph = phone(), pad = ph ? 4 : 9;
+  const hh = Math.max(b.h * .54, ph ? 12 : 16), w = b.w + pad*2 + 6;
+  const svg = svgEl('hl r', w, hh + 8);
+  svg.style.left = (b.x - pad - 3) + 'px'; svg.style.top = (b.y + b.h*.5 - hh*.5 - 3 + b.h*.03) + 'px';
+  svg.innerHTML = `<path d="${blob(4, w - 4, 3, hh, R)}" fill="${TONE.right.marker}"/>`;
+  c.appendChild(svg);
+  if (now || instant) return Promise.resolve();
+  return anim(svg, [{clipPath:'inset(0 100% 0 0)'}, {clipPath:'inset(0 0% 0 0)'}], {duration:400, easing:'cubic-bezier(.3,.1,.4,1)'});
+}
+/* wrong: a shorter, broken salmon stroke, low on the formula, that stays */
+function markWrong(k, now){
+  M(k).wrong = true;
+  const c = cellOf(k), old = c.querySelector(':scope > .hl.w'); if (old) old.remove();
+  const b = inkBox(k), R = rng('w' + k), ph = phone();
+  const L = Math.max(36, Math.min(b.w * .62, b.w - 6)), hh = ph ? 8 : 10, H = hh + 10;
+  const svg = svgEl('hl w', L + 10, H);
+  svg.style.left = (b.x + Math.min(b.w * .05, 10) - 5) + 'px'; svg.style.top = (b.y + b.h - 4 - 4) + 'px';
+  svg.style.transform = 'rotate(-1.8deg)';
+  const segs = [[0, .37], [.45, .71], [.79, 1]];
+  svg.innerHTML = segs.map(([a, z]) => `<path d="${blob(5 + a*L, 5 + z*L, 4 + (R() - .5)*2.6, hh, R)}" fill="${TONE.wrong.marker}"/>`).join('');
+  c.appendChild(svg);
+  if (now || instant) return Promise.resolve();
+  return anim(svg, [{clipPath:'inset(0 100% 0 0)'}, {clipPath:'inset(0 62% 0 0)', offset:.3}, {clipPath:'inset(0 62% 0 0)', offset:.42},
+    {clipPath:'inset(0 27% 0 0)', offset:.7}, {clipPath:'inset(0 27% 0 0)', offset:.8}, {clipPath:'inset(0 0% 0 0)'}], {duration:620, easing:'linear'});
+}
+/* where it led: a plain graphite box drawn round the formula */
+function markBox(k, now){
+  M(k).box = true;
+  const c = cellOf(k), old = c.querySelector(':scope > .bx'); if (old) old.remove();
+  const b = inkBox(k), R = rng('b' + k), ph = phone();
+  const px = ph ? 5 : 10, py = ph ? 3 : 6, w = b.w + px*2, h = b.h + py*2;
+  const svg = svgEl('bx', w + 10, h + 10);
+  svg.style.left = (b.x - px - 5) + 'px'; svg.style.top = (b.y - py - 5) + 'px';
+  const j = (a = 1.6) => ((R() - .5) * a).toFixed(1);
+  const x0 = 5, y0 = 5, x1 = 5 + w, y1 = 5 + h;
+  const d = `M${x0 + 9},${y0 + +j()} Q${(x0 + x1)/2},${y0 - .8} ${x1 + +j()},${y0 + +j()} Q${x1 + .9},${(y0 + y1)/2} ${x1 + +j()},${y1 + +j()} `
+    + `Q${(x0 + x1)/2},${y1 + .9} ${x0 + +j()},${y1 + +j()} Q${x0 - .8},${(y0 + y1)/2} ${x0 + +j()},${y0 + +j()} L${x0 + 16},${y0 + .6}`;
+  svg.innerHTML = `<path d="${d}" fill="none" stroke="#4a4540" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" opacity=".62" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${now || instant ? 0 : 100}"/>`;
+  c.appendChild(svg);
+  if (now || instant) return Promise.resolve();
+  return anim(svg.querySelector('path'), [{strokeDashoffset:100}, {strokeDashoffset:0}], {duration:760, easing:'cubic-bezier(.5,0,.25,1)'});
+}
+function warm(k, on, gentle){ const c = cellOf(k); if (!c) return; c.classList.toggle('warm', !!on && !gentle); c.classList.toggle('gentle', !!on && !!gentle); }
+
+/* flags: the slip folded to a tab with its practice number; mint when it was found */
+function makeFlag(id, k){
+  const list = flagsAt[k] || (flagsAt[k] = []); if (!list.includes(id)) list.push(id);
+  const c = cellOf(k); let fl = c.querySelector(`.flag[data-id="${id}"]`);
+  if (!fl){
+    fl = el('button', 'flag'); fl.type = 'button'; fl.dataset.id = id; fl.textContent = slipById[id].src;
+    fl.style.setProperty('--fr', ([-5, -2.5, -6.5][list.indexOf(id) % 3]) + 'deg');
+    c.appendChild(fl);
+    fl.addEventListener('pointerdown', e => e.stopPropagation());
+    fl.addEventListener('click', e => { e.stopPropagation(); reopen(id); });
+  }
+  fl.classList.toggle('right', !!rec[id] && rec[id].kind === 'right');
+  cells[k].parentNode.classList.add('flagged');
+  layoutFlags(k);
+  return fl;
+}
+function layoutFlags(k){
+  const list = flagsAt[k] || []; if (!list.length) return;
+  const c = cellOf(k), b = inkBox(k), ph = phone();
+  const fls = list.map(id => c.querySelector(`.flag[data-id="${id}"]`)).filter(Boolean);
+  const ws = fls.map(f => f.offsetWidth), fh = fls[0].offsetHeight, gap = 5;
+  const tot = ws.reduce((a, w) => a + w, 0) + gap*(fls.length - 1), cw = c.clientWidth;
+  let x = Math.max(ph ? -8 : 2, b.x - (ph ? 6 : 12)), y = Math.max(-8, b.y - fh - (ph ? 2 : 4) - (marks[k] && marks[k].box ? (ph ? 2 : 5) : 0));
+  const lim = cw + (ph ? 8 : -2), lo = ph ? -10 : 2;
+  if (x + tot > lim) x = Math.max(lo, lim - tot);
+  const squeeze = x + tot > lim ? (x + tot - lim) / Math.max(1, fls.length - 1) : 0;
+  fls.forEach((f, i) => { f.style.left = x.toFixed(1) + 'px'; f.style.top = y.toFixed(1) + 'px'; f.style.zIndex = 4 + i; x += ws[i] + gap - squeeze; });
+}
+/* redraw every mark at the current size (after a resize, a font-size change, or a row's padding change) */
+function placeAll(){
+  const was = instant; instant = true;
+  for (const k in marks){ const m = marks[k]; if (m.wrong) markWrong(k, true); if (m.right) markRight(k, true); if (m.box) markBox(k, true); }
+  for (const k in flagsAt) layoutFlags(k);
+  instant = was;
+}
+
+/* the substituted line, written under its formula */
+const subRowFor = k => subrows[rowOf[k]];
+async function writeSub(id){
+  const s = slipById[id], k = s.right, good = rec[id] && rec[id].kind === 'right';
+  showing = id;
+  const sr = subRowFor(k);
+  sr.innerHTML = ''; const sub = el('span', 'sub' + (good ? ' right' : '')); tex(sub, big(s.sub), true); sr.appendChild(sub);
+  sr.dataset.id = id;
+  const row = sr.parentNode, cx = cells[k].offsetLeft + cells[k].offsetWidth/2, w = sub.offsetWidth, rw = row.clientWidth;
+  sub.style.marginLeft = Math.max(0, Math.min(rw - w, cx - w/2)) + 'px';
+  sr.style.height = sub.offsetHeight + 'px';
+  if (phone()) setTimeout(() => ensureVisible(k, sub.offsetHeight), instant ? 0 : 120);
+  await anim(sub, [{clipPath:'inset(-10% 100% -10% 0)', filter:'blur(1.5px)', opacity:.4}, {clipPath:'inset(-10% 0% -10% 0)', filter:'blur(0px)', opacity:1}], {duration:1100, easing:'cubic-bezier(.45,.05,.55,.95)'});
+}
+async function collapseSub(){
+  if (!showing) return; const id = showing; showing = null;
+  const s = slipById[id], k = s.right;
+  const host = subRowFor(k), line = host.querySelector('.sub');
+  const fl = cellOf(k).querySelector(`.flag[data-id="${id}"]`);
+  closePeek();
+  if (line && fl && !instant){
+    const a = line.getBoundingClientRect(), b = fl.getBoundingClientRect();
+    line.getAnimations().forEach(x => x.cancel());
+    line.animate([{transform:'none', opacity:1}, {transform:`translate(${b.left - a.left - a.width*.45}px,${b.top - a.top - a.height*.45}px) scale(.1)`, opacity:0}], {duration:520*SLOW, easing:'cubic-bezier(.55,0,.3,1)', fill:'forwards'});
+    fl.animate([{transform:`rotate(var(--fr))`}, {transform:`rotate(var(--fr)) translateY(-3px)`}, {transform:`rotate(var(--fr))`}], {duration:520*SLOW, delay:380*SLOW});
+  }
+  host.style.height = '0px';
+  await pause(520); if (host.dataset.id === id) host.innerHTML = '';
+}
+
+/* ---------------- slips and the stack ---------------- */
+const slipEls = {};
+function buildSlip(s){
+  const n = el('div', 'slip'); n.dataset.id = s.id;
+  // a slip with a table says what the table counts first (the table's own title from content.js)
+  const p = el('div', 'txt'); prose(p, (s.table ? '<span class="ttl">' + FX.tables[s.table].title + ' </span>' : '') + s.html); n.appendChild(p);
+  if (s.table){
+    const T = FX.tables[s.table], t = el('table'); const hr = el('tr'); hr.appendChild(el('th'));
+    T.cols.forEach(c => hr.appendChild(el('th', '', c))); t.appendChild(hr);
+    T.rows.forEach(r => { const tr = el('tr'); r.forEach(v => tr.appendChild(el('td', '', String(v)))); t.appendChild(tr); });
+    n.appendChild(t);
+  }
+  if (s.ptable){
+    const T = FX.tables[s.ptable], t = el('table', 'pt');
+    const r1 = el('tr'), r2 = el('tr');
+    const h1 = el('th'); tex(h1, 'x'); r1.appendChild(h1);
+    const h2 = el('th'); tex(h2, 'P(x)'); r2.appendChild(h2);
+    T.x.forEach(v => { const d = el('td'); tex(d, String(v)); r1.appendChild(d); });
+    T.p.forEach(v => { const d = el('td'); tex(d, big(v)); r2.appendChild(d); });
+    t.appendChild(r1); t.appendChild(r2); n.appendChild(t);
+  }
+  return n;
+}
+SLIPS.forEach(s => { slipEls[s.id] = buildSlip(s); });
+let slipH = 0; const nat = {};
+function sizeSlips(){
+  $('#stack').querySelectorAll(':scope > .slip').forEach(n => { const h = n.style.height; n.style.height = ''; nat[n.dataset.id] = n.offsetHeight; n.style.height = h; });
+}
+let lastTop = null;
+const edges = () => phone() ? 2 : document.documentElement.classList.contains('short') ? 3 : 9;   // slips shown under the top one
+function layoutStack(){
+  const step = phone() ? 4 : 5, maxShow = edges();
+  // while a slip is in the hand, or its reveal is playing, the stack keeps its place and the next slip
+  // stays face down, so nothing under the hand moves; it turns up when the drop is done
+  const holding = !!((drag && drag.started) || busy);
+  if (!holding) slipH = order.length ? (nat[order[0]] || slipEls[order[0]].offsetHeight) : 0;
+  order.forEach((id, i) => {
+    const n = slipEls[id]; if (n.parentNode !== $('#stack')) return;
+    const face = i === 0 && !holding;
+    const R = rng('st' + id), k = Math.min(holding ? i + 1 : i, maxShow);
+    const rot = face ? -.4 : (R() - .5) * 1.3, dx = face ? 0 : (R() - .5) * 4, dy = k * step;
+    const base = `translate(${dx.toFixed(1)}px,${dy}px) rotate(${rot.toFixed(2)}deg)`;
+    n.style.setProperty('--base', base); n.style.transform = base; n.style.zIndex = 100 - i;
+    n.style.height = face ? (nat[id] ? nat[id] + 'px' : '') : slipH + 'px';
+    n.style.opacity = i >= maxShow ? 0 : 1;
+    n.classList.toggle('top', face); n.classList.toggle('under', !face);
+  });
+  if (!holding && order.length && order[0] !== lastTop){
+    lastTop = order[0];
+    if (!instant) [...slipEls[lastTop].children].forEach(c => c.animate([{opacity:0, filter:'blur(8px)'}, {opacity:1, filter:'blur(0px)'}], {duration:600*SLOW, easing:'cubic-bezier(.2,.7,.2,1)'}));
+  }
+  if (!order.length) lastTop = null;
+  const vis = Math.min(Math.max(order.length - 1, 0), maxShow);
+  let want = order.length ? (slipH + vis * step + 6) : 0;
+  const held = parseFloat($('#stack').style.height) || 0;
+  // an empty stack between two stacks keeps its room, so the chips do not jump up and back
+  if (breaking || !order.length) want = Math.max(want, $('#stackTitle').offsetHeight, breaking ? held : 0);
+  $('#stack').style.height = (holding && held ? held : want) + 'px';
+  updateCount();
+  markCur(inHand || order[0]);
+}
+function updateCount(){
+  const ids = STACKS[si], done = ids.filter(id => rec[id]).length;
+  $('#sname').textContent = S.stacks[si].title;
+  $('#count').textContent = Math.min(ids.length, done + (order.length ? 1 : 0)) + ' / ' + ids.length;
+}
+function setStack(i, deal, first){
+  $('#stack').querySelectorAll(':scope > .slip').forEach(n => n.remove());
+  si = i; order = STACKS[i].filter(id => !rec[id]);
+  if (first && order.includes(first)) order = [first].concat(order.filter(x => x !== first));   // a square pressed in another stack
+  order.forEach(id => { const n = slipEls[id]; restoreSlip(n); n.style.opacity = ''; $('#stack').appendChild(n); });
+  sizeSlips(); layoutStack();
+  if (deal && !instant){
+    const maxShow = edges();
+    order.slice().reverse().forEach((id, j) => {
+      const n = slipEls[id], i2 = order.indexOf(id); if (i2 > maxShow) return;
+      const base = n.style.transform;
+      n.animate([{transform:`translate(${phone() ? 40 : 90}px,${phone() ? 30 : -24}px) rotate(5deg)`, opacity:0}, {transform:base, opacity:1}],
+        {duration:640*SLOW, delay:(j*55 + 80)*SLOW, easing:'cubic-bezier(.2,.7,.2,1)', fill:'backwards'});
+    });
+  }
+}
+function bringToTop(id){
+  if (busy || !order.includes(id) || order[0] === id) return;
+  order = [id].concat(order.filter(x => x !== id));
+  const n = slipEls[id];
+  if (!instant) n.animate([{transform:n.style.transform}, {transform:`translate(${phone()?12:26}px,${phone()?40:70}px) rotate(2deg)`, offset:.45}, {transform:'translate(0,0) rotate(-.4deg)'}], {duration:620, easing:'cubic-bezier(.65,0,.35,1)'});
+  layoutStack();
+}
+
+/* chips: drop the slip on one, or tap it */
+FX.selfReport.forEach((p, i) => { const c = el('button', 'chip glass'); c.type = 'button'; c.textContent = p; c.dataset.i = i; $('#chips').appendChild(c); });
+$('#chips').addEventListener('click', e => {
+  const c = e.target.closest('.chip'); if (!c || busy || !order.length || drag) return;
+  const id = order[0], n = slipEls[id]; busy = true; const b = liftToFly(n); order = order.filter(x => x !== id); layoutStack();
+  setT(n, b.x, b.y, 1, -.4);
+  resolve(id, n, {chip:+c.dataset.i});
+});
+
+// on the phone the sheet's window grows or shrinks with the slip on top: once the stack has its new height, an open
+// line that has slipped out of the window is brought back into view (2026-12-07)
+$('#stack').addEventListener('transitionend', e => {
+  if (e.target !== e.currentTarget || e.propertyName !== 'height' || !phone() || !showing) return;
+  const k = slipById[showing].right, sub = subRowFor(k).querySelector('.sub'); ensureVisible(k, sub ? sub.offsetHeight : 0);
+});
+/* the sheet's height without its open line */
+function sheetBase(){ let open = 0; document.querySelectorAll('.subrow').forEach(r => open += r.offsetHeight); return $('#sheet').offsetHeight - open; }
+
+/* ---------------- dragging ---------------- */
+let drag = null;
+function hitTarget(x, y){
+  for (const k in cells){ const r = cells[k].getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && insideSheetView(y)) return k; }
+  return null;
+}
+function insideSheetView(y){ if (!phone()) return true; const r = sw.getBoundingClientRect(); return y >= r.top && y <= r.bottom; }
+function hitChip(x, y){
+  for (const c of document.querySelectorAll('#chips .chip')){ const r = c.getBoundingClientRect(); if (x >= r.left-4 && x <= r.right+4 && y >= r.top-4 && y <= r.bottom+4) return +c.dataset.i; }
+  return null;
+}
+function overTargets(x, y){
+  const a = $('#sheet').getBoundingClientRect();
+  return x >= a.left && x <= a.right && y >= a.top && y <= a.bottom && insideSheetView(y);
+}
+function liftToFly(n){
+  inHand = n.dataset.id;
+  n.style.height = '';
+  const r = n.getBoundingClientRect(), w = n.offsetWidth, h = n.offsetHeight;
+  const x = r.left + r.width/2 - w/2, y = r.top + r.height/2 - h/2;
+  n.getAnimations().forEach(a => a.cancel());
+  $('#fly').appendChild(n);
+  n.style.width = w + 'px'; n.style.left = '0px'; n.style.top = '0px'; n.style.zIndex = 1; n.style.transformOrigin = '0 0'; n.style.opacity = '';
+  n.classList.add('lifted'); n.classList.remove('top', 'under');
+  return {x, y, w, h};
+}
+function setT(n, x, y, s, rot){ n.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${s.toFixed(3)})`; n._t = {x, y, s, rot}; }
+
+$('#stack').addEventListener('pointerdown', e => {
+  const n = e.target.closest('.slip'); if (!n || busy || finished) return;
+  const id = n.dataset.id;
+  if (order[0] !== id){ e.preventDefault(); bringToTop(id); return; }
+  e.preventDefault();
+  drag = {id, n, sx:e.clientX, sy:e.clientY, px:e.clientX, py:e.clientY, started:false, pid:e.pointerId, touch:e.pointerType === 'touch'};
+  try { n.setPointerCapture(e.pointerId); } catch(_){}
+});
+window.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  drag.px = e.clientX; drag.py = e.clientY;
+  if (!drag.started && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 4) startDrag();
+});
+function startDrag(){
+  drag.started = true; closePeek();
+  const b = liftToFly(drag.n);
+  drag.gx = drag.sx - b.x; drag.gy = drag.sy - b.y; drag.w = b.w; drag.h = b.h;
+  drag.cur = {x:b.x, y:b.y, s:1, rot:-.4}; drag.vx = 0; drag.lastX = drag.sx; drag.zoneT = 0;
+  setT(drag.n, b.x, b.y, 1, -.4);
+  order = order.filter(x => x !== drag.id); layoutStack();
+  requestAnimationFrame(tick);
+}
+function hotSpot(){ return {x:drag.px, y:drag.py - (drag.touch ? 34 : 0)}; }
+function targetPose(){
+  const h = hotSpot();
+  if (overTargets(h.x, h.y)){
+    // with a finger, the small slip sits centred under it, so the formula the finger points at stays in view
+    if (drag.touch){ const w = drag.w * .5; return {x:Math.max(6, Math.min(innerWidth - w - 6, drag.px - w/2)), y:drag.py + 14, s:.5}; }
+    return {x:h.x + 16, y:h.y + 16, s:.5};
+  }
+  return {x:drag.px - drag.gx*1.03, y:drag.py - drag.gy*1.03, s:1.03};
+}
+function autoScroll(h){
+  // on the phone the sheet scrolls under the slip when it is held near the sheet's top or bottom edge
+  if (!phone()) return;
+  const r = sw.getBoundingClientRect(); if (h.x < r.left || h.x > r.right) { drag.zoneT = 0; return; }
+  let v = 0;
+  if (h.y < r.top + 54 && h.y > r.top - 80) v = -(r.top + 54 - h.y);
+  else if (h.y > r.bottom - 54 && h.y < r.bottom + 6) v = h.y - (r.bottom - 54);
+  if (!v){ drag.zoneT = 0; return; }
+  if (!drag.zoneT) drag.zoneT = performance.now();
+  if (performance.now() - drag.zoneT < 220) return;
+  sw.scrollTop += Math.sign(v) * Math.min(9, 1.5 + Math.abs(v) * .1);
+}
+function tick(){
+  if (!drag || !drag.started || drag.dropped) return;
+  const t = targetPose(), c = drag.cur;
+  const vx = drag.px - drag.lastX; drag.lastX = drag.px; drag.vx = drag.vx*.8 + vx*.2;
+  c.x += (t.x - c.x) * .32; c.y += (t.y - c.y) * .32; c.s += (t.s - c.s) * .2;
+  c.rot += (Math.max(-7, Math.min(7, drag.vx * .55)) - c.rot) * .15;
+  setT(drag.n, c.x, c.y, c.s, c.rot);
+  const h = hotSpot(); autoScroll(h);
+  const k = hitTarget(h.x, h.y), ci = k ? null : hitChip(h.x, h.y);
+  if (k !== drag.k){ if (drag.k) warm(drag.k, false); if (k) warm(k, true); drag.k = k; }
+  document.querySelectorAll('#chips .chip').forEach(ch => ch.classList.toggle('over', ci !== null && +ch.dataset.i === ci));
+  drag.ci = ci;
+  requestAnimationFrame(tick);
+}
+window.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.pid) endDrag(); });
+window.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.pid) endDrag(); });
+async function endDrag(){
+  const d = drag; drag = null; if (!d.started) return;
+  d.dropped = true;
+  document.querySelectorAll('#chips .chip').forEach(ch => ch.classList.remove('over'));
+  if (d.k) await resolve(d.id, d.n, {k:d.k}); else if (d.ci !== null && d.ci !== undefined) await resolve(d.id, d.n, {chip:d.ci});
+  else returnToStack(d.id, d.n);
+}
+async function returnToStack(id, n){
+  busy = true; order = [id].concat(order);
+  const st = $('#stack').getBoundingClientRect();
+  await anim(n, [{transform:n.style.transform}, {transform:`translate(${st.left}px,${st.top}px) rotate(-.4deg) scale(1)`}], {duration:520});
+  n.getAnimations().forEach(a => a.cancel());
+  restoreSlip(n); $('#stack').appendChild(n); busy = false; inHand = null; layoutStack();
+}
+
+/* ---------------- what happens on a drop ---------------- */
+async function resolve(id, n, where){
+  busy = true;
+  await collapseSub();
+  const s = slipById[id], R = s.right;
+  // the answer is recorded once, as the slip is laid down: on its formula (or on the card when it needs none) = right,
+  // on another formula or on the card wrongly = wrong, on a chip = self with the chip's index
+  FXApp.record('sheet', id, s.p, where.k ? (where.k === R ? 'right' : 'wrong') : 'self', where.k ? null : where.chip);
+  if (where.k && where.k === R){
+    rec[id] = {kind:'right'};
+    await land(id, n);
+  } else if (where.k){
+    const X = where.k; rec[id] = {kind:'wrong', looked:X};
+    warm(X, true);
+    await markWrong(X); await pause(380);
+    warm(X, false);
+    await ensureVisible(R);
+    await glideTo(n, R, 900);
+    await land(id, n);
+  } else {
+    rec[id] = {kind:'self', phrase:where.chip};
+    const chip = document.querySelectorAll('#chips .chip')[where.chip];
+    if (!instant) chip.animate([{transform:'none'}, {transform:'translateY(-3px)', background:'rgba(255,255,255,.88)'}, {transform:'none'}], {duration:700, easing:'ease-in-out'});
+    await ensureVisible(R);
+    warm(R, true, true);
+    await pause(380);
+    await glideTo(n, R, 1050);
+    await land(id, n);
+  }
+  busy = false; inHand = null;
+  if (!order.length && nextOpen() >= 0) breaking = true;
+  layoutStack();
+  if (!order.length) nextStack();
+}
+async function ensureVisible(k, extra){
+  if (!phone()) return;
+  const r = cells[k].getBoundingClientRect(), v = sw.getBoundingClientRect();
+  const lo = v.top + 12, hi = v.bottom - 22 - (extra || 0) - (extra ? 0 : 60);
+  let d = 0; if (r.top < lo) d = r.top - lo; else if (r.bottom > hi) d = Math.min(r.top - lo, r.bottom - hi);
+  if (Math.abs(d) < 2) return;
+  if (instant){ sw.scrollTop += d; return; }
+  sw.scrollBy({top:d, behavior:'smooth'}); await wait(420);
+}
+function restPose(k, h){
+  const r = inkOf(k).getBoundingClientRect();
+  const s = .5, w = parseFloat(getComputedStyle(slipEls.a).width) || 360;
+  let x = r.right + 18, y = r.top - 6;
+  if (x + w*s > innerWidth - 8) x = Math.max(8, r.left - w*s - 18);
+  if (phone()){
+    x = Math.min(innerWidth - w*s - 8, Math.max(8, r.left + r.width/2 - w*s/2));
+    y = r.bottom + 8;
+  }
+  if (h) y = Math.min(y, innerHeight - FXApp.partsRoom() - h*s - 6);   // beside a low formula it rises, clear of the bottom row
+  return {x, y, s};
+}
+async function glideTo(n, k, dur){
+  const p = restPose(k, n.offsetHeight), t = n._t || {x:0, y:0, s:1, rot:0};
+  const mx = (t.x + p.x)/2 + (phone() ? 30 : 0), my = Math.min(t.y, p.y) - (phone() ? 30 : 60);
+  const a = `translate(${t.x}px,${t.y}px) rotate(${t.rot}deg) scale(${t.s})`;
+  const m = `translate(${mx}px,${my}px) rotate(-3deg) scale(${Math.max(t.s, p.s) * 1.06})`;
+  const b = `translate(${p.x}px,${p.y}px) rotate(-1deg) scale(${p.s})`;
+  await anim(n, [{transform:a}, {transform:m, offset:.45}, {transform:b}], {duration:dur, easing:'cubic-bezier(.45,0,.25,1)'});
+  n._t = {x:p.x, y:p.y, s:p.s, rot:-1}; n.style.transform = b; n.getAnimations().forEach(a => a.cancel());
+}
+async function land(id, n){
+  const s = slipById[id], k = s.right, kind = rec[id].kind;
+  warm(k, true);
+  if (!n._t || Math.abs(n._t.s - .5) > .01 || !nearRest(n, k)) await glideTo(n, k, 520);
+  if (kind === 'right') await markRight(k); else await markBox(k);
+  // the givens lift out of the slip one at a time and fly to the formula
+  const given = s.given || [];
+  const from = n.getBoundingClientRect(), to = inkOf(k).getBoundingClientRect();
+  const flights = given.map((g, i) => flyGiven(g, from, to, i, given.length));
+  await pause(given.length ? 260 * given.length : 200);
+  await fold(id, n, k);
+  await Promise.all(flights);
+  warm(k, false);
+  await writeSub(id);
+}
+function nearRest(n, k){ const p = restPose(k, n.offsetHeight), t = n._t; return Math.hypot(p.x - t.x, p.y - t.y) < 30; }
+async function flyGiven(g, from, to, i, N){
+  if (instant || RM) return;
+  await wait(i * 260);
+  const node = el('span', 'given'); tex(node, big(g), false); $('#fly').appendChild(node);
+  const w = node.offsetWidth, h = node.offsetHeight;
+  const x0 = from.left + 20 + (from.width - 40) * (N > 1 ? i/(N-1) : .5) - w/2, y0 = from.top + from.height*.55 - h/2;
+  const x1 = to.left + to.width * (N > 1 ? .2 + .6 * i/(N-1) : .5) - w/2, y1 = to.top + to.height*.5 - h/2;
+  const mx = (x0 + x1)/2, my = Math.min(y0, y1) - 46 - i*6;
+  await node.animate([
+    {transform:`translate(${x0}px,${y0}px) scale(.85)`, opacity:0, filter:'blur(3px)'},
+    {transform:`translate(${x0}px,${y0 - 16}px) scale(1.08)`, opacity:1, filter:'blur(0px)', offset:.16},
+    {transform:`translate(${mx}px,${my}px) scale(1.04)`, opacity:1, offset:.58},
+    {transform:`translate(${x1}px,${y1}px) scale(.9)`, opacity:1, filter:'blur(0px)', offset:.86},
+    {transform:`translate(${x1}px,${y1}px) scale(.8)`, opacity:0, filter:'blur(2px)'}
+  ], {duration:1350, easing:'cubic-bezier(.4,0,.3,1)', fill:'forwards'}).finished;
+  node.remove();
+}
+async function fold(id, n, k){
+  const fl = makeFlag(id, k); fl.style.visibility = 'hidden';
+  const b = fl.getBoundingClientRect(), t = n._t;
+  if (!instant){
+    const a = `translate(${t.x}px,${t.y}px) rotate(${t.rot}deg) scale(${t.s})`;
+    const w = n.offsetWidth, h = n.offsetHeight;
+    const sx = Math.max(b.width, 14) / w, sy = b.height / h;
+    n.style.transformOrigin = '0 0';
+    await n.animate([
+      {transform:a, opacity:1},
+      {transform:`translate(${t.x}px,${t.y + h*t.s*.3}px) rotate(${t.rot}deg) scale(${t.s}, ${t.s*.35})`, opacity:1, offset:.35},
+      {transform:`translate(${b.left}px,${b.top}px) rotate(-5deg) scale(${sx}, ${sy})`, opacity:.9}
+    ], {duration:720*SLOW, easing:'cubic-bezier(.6,0,.3,1)', fill:'forwards'}).finished;
+  }
+  n.remove(); n.getAnimations().forEach(a => a.cancel());
+  restoreSlip(n);
+  fl.style.visibility = '';
+  if (phone()) setTimeout(placeAll, instant ? 0 : 480);
+  if (!instant) fl.animate([{transform:'rotate(var(--fr)) scale(.7)', opacity:.6}, {transform:'rotate(var(--fr)) scale(1.08)', offset:.6}, {transform:'rotate(var(--fr)) scale(1)', opacity:1}], {duration:420, easing:'ease-out'});
+  return fl;
+}
+function restoreSlip(n){ n.classList.remove('lifted'); n.style.transform = ''; n.style.left = n.style.top = ''; n.style.width = ''; n.style.transformOrigin = ''; n.style.zIndex = ''; n.style.height = ''; n._t = null; }
+
+/* ---------------- between stacks: a quiet moment, then the next stack ---------------- */
+// the next stack, in order and wrapping round, that still has a slip not laid down in this visit (-1 when none is left)
+function nextOpen(){
+  for (let d = 1; d <= STACKS.length; d++){ const j = (si + d) % STACKS.length; if (STACKS[j].some(id => !rec[id])) return j; }
+  return -1;
+}
+async function nextStack(){
+  // a stack has run out: the next stack that still has slips (the squares let a student leave slips behind in any
+  // stack). When every slip has been laid down, at the moment the station's own summary used to open, the shared
+  // card that leads to the next station (app.js)
+  const j = nextOpen();
+  if (j < 0){ await pause(900); finish(); return; }
+  breaking = true;
+  await pause(900);
+  await collapseSub();
+  await showTitle(j);
+  await pause(1500);
+  hideTitle();
+  breaking = false;
+  setStack(j, true);
+}
+async function showTitle(j){
+  const t = $('#stackTitle'); t.textContent = S.stacks[j].title;
+  $('#stackline').classList.add('hide');
+  layoutStack();
+  await anim(t, [{opacity:0, filter:'blur(10px)', transform:'translateY(6px)'}, {opacity:1, filter:'blur(0px)', transform:'none'}], {duration:800, easing:'cubic-bezier(.2,.7,.2,1)'});
+}
+function hideTitle(now){
+  const t = $('#stackTitle');
+  if (now || instant){ t.getAnimations().forEach(a => a.cancel()); t.style.opacity = 0; }
+  else t.animate([{opacity:1, filter:'blur(0px)'}, {opacity:0, filter:'blur(8px)'}], {duration:500, fill:'forwards'}).finished.then(() => { t.getAnimations().forEach(a => a.cancel()); t.style.opacity = 0; });
+  $('#stackline').classList.remove('hide');
+}
+
+/* ---------------- a laid-down slip reopened (2026-12-07): its answer, and what its line used ----------------
+   The answer (content.js `ans`) is written under the problem once the substituted line is on the sheet. The area
+   problem carries the standard normal curve; the table problems have the values the line uses marked on the slip's
+   own table with the sheet's highlighter. Only on a reopened slip: the reveal after a drop is as it was. */
+// the layout box of node inside root, from offsets, so the reopened slip's slight turn does not matter
+function boxIn(node, root){ let x = 0, y = 0, n = node; while (n && n !== root){ x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return {x, y, w:node.offsetWidth, h:node.offsetHeight}; }
+function cellInk(td){ let s = td.querySelector(':scope > .cv'); if (!s){ s = el('span', 'cv'); while (td.firstChild) s.appendChild(td.firstChild); td.appendChild(s); } return s; }
+// the cells whose values the line uses, found by the table's own row and column names; one stroke per run of cells
+const USES = {
+  // 24(a), P(medium | morning) = 45/100: n(morning and medium) = 45, and n(morning) = 100, the morning row's total
+  g: t => { const head = [...t.rows[0].cells].map(c => c.textContent.trim()), row = [...t.rows].find(r => r.cells[0].textContent.trim() === 'morning');
+            return [[row.cells[head.indexOf('medium')]], [row.cells[head.indexOf('total')]]]; },
+  // 29(d), E(x): every value of x and every P(x), a stroke along each row
+  s8: t => [...t.rows].map(r => [...r.cells].slice(1))
+};
+// the area problem: the curve with 0 and z marked (33(c): z = 1.40, from its problem)
+const CURVE = { k: 1.40 };
+function markCells(slip, cells, seed){
+  const a = boxIn(cellInk(cells[0]), slip), z = boxIn(cellInk(cells[cells.length - 1]), slip);
+  const top = Math.min(a.y, z.y), h = Math.max(a.y + a.h, z.y + z.h) - top, x0 = a.x - 5, w = z.x + z.w + 5 - x0, hh = Math.max(h * .6, 12);
+  const svg = svgEl('cmk', w + 8, hh + 8);
+  svg.style.left = (x0 - 4).toFixed(1) + 'px'; svg.style.top = (top + h/2 - hh/2 - 4 + h*.03).toFixed(1) + 'px';
+  svg.innerHTML = `<path d="${blob(4, w + 4, 3, hh, rng('c' + seed))}" fill="${TONE.right.marker}"/>`;
+  svg.style.clipPath = 'inset(0 100% 0 0)';
+  slip.appendChild(svg); return svg;
+}
+function drawCurve(slip, zv){
+  // as paint and proof draw it: z from -3.5 to 3.5, the axis a little longer than the curve, a tick at each mark
+  // from just under the axis up to the curve, the numbers under the axis
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'curve'); svg.setAttribute('aria-hidden', 'true');
+  slip.insertBefore(svg, slip.querySelector('.txt').nextSibling);
+  const cs = getComputedStyle(slip), W = slip.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const H = phone() ? 78 : 92, lf = phone() ? 12 : 12.5, lab = lf * 1.75, Z = 3.5, f = v => v.toFixed(1);
+  const w = Math.min(W - 12, (H - lab) * 3.3), x0 = (W - w) / 2, y0 = H - lab, ph = (y0 - 2) * .97;
+  const X = v => x0 + (v + Z) / (2 * Z) * w, Y = v => y0 - ph * Math.exp(-v * v / 2);
+  const seg = (a, c) => { const n = Math.max(6, Math.ceil((c - a) * 30)); let d = ''; for (let i = 0; i <= n; i++){ const v = a + (c - a) * i / n; d += ` L${f(X(v))},${f(Y(v))}`; } return d; };
+  const reg = (a, c) => `M${f(X(a))},${f(y0)}` + seg(a, c) + ` L${f(X(c))},${f(y0)} Z`;
+  svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = `<path class="lt" d="${reg(0, zv)}" fill="currentColor" fill-opacity=".08"/>`
+    + `<path class="as" d="${reg(zv, Z)}" fill="${TONE.right.marker}" style="mix-blend-mode:multiply"/>`
+    + `<g fill="none" stroke="currentColor" stroke-width="${phone() ? 1.15 : 1.25}" stroke-linecap="round" stroke-linejoin="round">`
+    + `<path d="M${f(x0 - 6)},${f(y0)} H${f(x0 + w + 6)}"/><path class="cvl" d="M${seg(-Z, Z).slice(2)}" pathLength="1" stroke-dasharray="1"/>`
+    + [0, zv].map(v => `<path class="tk" d="M${f(X(v))},${f(y0 + lf * .3)} V${f(Y(v))}"/>`).join('') + `</g>`
+    + [0, zv].map(v => `<text x="${f(X(v))}" y="${f(y0 + lf * 1.4)}" text-anchor="middle" font-size="${lf}">${v === 0 ? '0' : v.toFixed(2)}</text>`).join('');
+  const q = c => [...svg.querySelectorAll(c)];
+  return () => Promise.all([
+    anim(svg.querySelector('.cvl'), [{strokeDashoffset:1}, {strokeDashoffset:0}], {duration:800, easing:'cubic-bezier(.5,0,.25,1)', fill:'both'}),
+    ...q('.tk, text').map(e => anim(e, [{opacity:0}, {opacity:1}], {duration:400, delay:500, fill:'both'})),
+    anim(svg.querySelector('.lt'), [{opacity:0}, {opacity:1}], {duration:500, delay:700, fill:'both'}),
+    anim(svg.querySelector('.as'), [{opacity:0}, {opacity:1}], {duration:500, delay:1050, fill:'both'})
+  ]);
+}
+function dressReopened(n, s){
+  const curve = CURVE[s.id] != null ? drawCurve(n, CURVE[s.id]) : null;
+  const t = n.querySelector('table'), runs = USES[s.id] && t ? USES[s.id](t) : [];
+  const marks = runs.map((cells, i) => markCells(n, cells, s.id + i));
+  let a = null;
+  if (s.ans){ a = el('div', 'ans'); tex(a, s.ans, false); a.style.clipPath = 'inset(-10% 100% -10% 0)'; n.appendChild(a); }
+  return {
+    lead: () => Promise.all([curve ? curve() : null,
+      ...marks.map((m, i) => anim(m, [{clipPath:'inset(0 100% 0 0)'}, {clipPath:'inset(0 0% 0 0)'}], {duration:420, delay:300 + i * 340, easing:'cubic-bezier(.3,.1,.4,1)', fill:'both'}))]),
+    answer: () => a ? anim(a, [{clipPath:'inset(-10% 100% -10% 0)', filter:'blur(1.5px)', opacity:.4}, {clipPath:'inset(-10% 0% -10% 0)', filter:'blur(0px)', opacity:1}], {duration:1000, easing:'cubic-bezier(.45,.05,.55,.95)'}) : null
+  };
+}
+
+/* tap a flag: its slip, its line again, and its answer */
+function closePeek(){ const was = $('#peek').dataset.id; if (was && rec[was] && rec[was].looked) warm(rec[was].looked, false); $('#peek').classList.remove('on'); $('#peek').dataset.id = ''; document.body.classList.remove('peeking'); }
+async function reopen(id){
+  if (busy) return;
+  const s = slipById[id];
+  if ($('#peek').dataset.id === id){ closePeek(); await collapseSub(); return; }
+  if (showing && showing !== id) await collapseSub();
+  closePeek();
+  const pk = $('#peek'); pk.innerHTML = ''; const n = buildSlip(s); pk.appendChild(n); pk.dataset.id = id;
+  const dress = dressReopened(n, s);
+  if (rec[id] && rec[id].kind === 'self'){ const c = el('div', 'chip glass'); c.textContent = FX.selfReport[rec[id].phrase]; pk.appendChild(c); }
+  const k = s.right, r = cellOf(k).getBoundingClientRect(), sh = $('#sheet').getBoundingClientRect();
+  const w = pk.offsetWidth, h = pk.offsetHeight;
+  let x, y;
+  const below = $('#side > .fxa-strip').getBoundingClientRect().bottom + 12;   // the slip never lies over the station strip
+  const foot = innerHeight - FXApp.partsRoom();                                // nor over the bottom row
+  if (phone()){
+    // on the phone the slip comes up at the bottom of the screen, or at the top when its formula is low (at the
+    // bottom it ends 4px above the column's end, over the chips, as it did before the row)
+    x = 16; y = r.top + r.height/2 < innerHeight * .55 ? foot - h - 4 : 62;
+  } else { x = sh.right + 72; y = Math.max(below, Math.min(foot - h - 20, r.top - 10)); }
+  pk.style.left = x + 'px'; pk.style.top = y + 'px';
+  requestAnimationFrame(() => { pk.classList.add('on'); document.body.classList.add('peeking'); });
+  if (rec[id] && rec[id].kind === 'wrong') warm(rec[id].looked, true, true);
+  const lead = dress.lead();
+  if (showing !== id) await writeSub(id);
+  await lead;
+  if (pk.dataset.id === id) await dress.answer();
+}
+document.addEventListener('pointerdown', e => {
+  if (!$('#peek').classList.contains('on')) return;
+  // a flag, or a square of the bottom row other than the current one, handles the open slip itself (go)
+  if (e.target.closest('#peek') || e.target.closest('.flag') || e.target.closest('.fxa-pt:not(.cur)')) return;
+  closePeek(); collapseSub();
+});
+
+/* ---------------- the end of the station: the card that leads to the next station (app.js) ---------------- */
+function finish(){
+  if (finished) return; finished = true;
+  closePeek();
+  FXApp.finish('sheet');
+}
+
+/* ---------------- relayout: sizes depend on the window ---------------- */
+// The bottom row (app.js) takes the foot of the window: nothing lies below roomTop() (12px above the row). A written
+// line opens under its formula and the sheet grows by it, so the sheet is fitted with its tallest line open.
+const roomTop = () => innerHeight - FXApp.partsRoom();
+let lineProbe = null;
+function tallestLine(){
+  if (!lineProbe){
+    lineProbe = el('div'); lineProbe.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:0;overflow:hidden;visibility:hidden';
+    SLIPS.forEach(s => { const x = el('span', 'sub'); tex(x, big(s.sub), true); lineProbe.appendChild(x); });
+    sw.appendChild(lineProbe);
+  }
+  let h = 0; lineProbe.querySelectorAll('.sub').forEach(x => h = Math.max(h, x.offsetHeight)); return h;
+}
+function sheetScale(){
+  if (phone()) { fitSheet(); return; }
+  const root = document.documentElement, base = 21, V = roomTop(), M = innerWidth <= 1240 ? 124 : 96;
+  rs.setProperty('--m', base + 'px');
+  const cs = getComputedStyle($('#stage'));
+  const side = parseFloat(getComputedStyle(root).getPropertyValue('--slipW'));
+  const avail = innerWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (parseFloat(cs.columnGap) || 0) - side - 12;
+  rs.setProperty('--m', Math.max(12, Math.min(base, 21 * avail / 700)).toFixed(2) + 'px');
+  $('#sheet').style.width = Math.round(700 * parseFloat(getComputedStyle(root).getPropertyValue('--m')) / 21) + 'px';
+  const open = () => sheetBase() + tallestLine();
+  const step = d => { const m = parseFloat(getComputedStyle(root).getPropertyValue('--m')); rs.setProperty('--m', (m - d) + 'px'); $('#sheet').style.width = Math.round(700 * (m - d) / 21) + 'px'; return m - d; };
+  // as before, down to six pixels below its width's size (now in quarter steps), toward the old margin above it
+  for (let i = 0; i < 24 && open() > V - M/2; i++) step(.25);
+  // past that (a short window), only as far as it takes to stay 24px from the top
+  for (let i = 0; i < 40 && open() > V - 24; i++) if (step(.25) <= 12) break;
+}
+function anchor(){
+  const st = $('#stage'), strip = $('#side > .fxa-strip');
+  strip.classList.remove('tight');
+  if (phone()){ st.style.paddingTop = ''; $('#side').style.marginTop = ''; return; }
+  const h = sheetBase(), top = Math.max(24, Math.min(Math.round((innerHeight - h) / 2), roomTop() - tallestLine() - h));
+  st.style.paddingTop = top + 'px';
+  // the station strip sits in the room above the sheet's top edge (at least 12px from the window's top), so the
+  // cue keeps its place level with the top of the sheet
+  const above = strip.offsetHeight + parseFloat(getComputedStyle(strip).marginBottom);
+  $('#side').style.marginTop = Math.max(12 - top, 6 - above) + 'px';
+  const room = innerWidth - 24 - $('#side').getBoundingClientRect().left + 9;   // to 24px from the window's right edge
+  if (strip.offsetWidth > room) strip.classList.add('tight');
+}
+function layoutAll(){
+  sheetScale();
+  if (phone()) $('#sheet').style.width = '';
+  sizeSlips(); layoutStack();
+  placeAll();
+  if (showing){ const sr = subRowFor(slipById[showing].right), sub = sr.querySelector('.sub'); if (sub) sr.style.height = sub.offsetHeight + 'px'; }
+  anchor();
+}
+// The side column's lowest point (stage px) with its tallest slip on top. Decided once for the window, not per slip,
+// so the look does not change as the slips go by.
+function sideNeed(){
+  const st = $('#stack'), ch = $('#chips'); let tall = 0;
+  SLIPS.forEach(s => { const c = slipEls[s.id].cloneNode(true); c.removeAttribute('style'); c.className = 'slip'; c.style.visibility = 'hidden';
+    st.appendChild(c); tall = Math.max(tall, c.offsetHeight); c.remove(); });
+  return $('#side').offsetTop + st.offsetTop + tall + edges() * 5 + 6 + parseFloat(getComputedStyle(ch).marginTop) + ch.offsetHeight;
+}
+function relayout(){
+  const H = document.documentElement;
+  if (phone()){ H.classList.remove('short'); layoutAll(); return; }
+  H.classList.add('settle');
+  H.classList.remove('short'); layoutAll();
+  if (sideNeed() > roomTop()){ H.classList.add('short'); layoutAll(); }
+  void H.offsetHeight; H.classList.remove('settle');
+}
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { relayout(); buildLight(); buildLeaves(); }, 120); });
+
+/* ---------------- ambient: window light, leaf shadows ---------------- */
+function buildLight(){
+  const W = innerWidth, H = innerHeight;
+  const O = phone() ? [W*.02, -H*.06] : [W*.2, -H*.1], A = phone() ? [W*.9, H*.06] : [W*.56, H*.1], B = phone() ? [-W*.2, H*1.12] : [-W*.15, H*1.18];
+  const P = (u, v) => [O[0] + u*A[0] + v*B[0], O[1] + u*A[1] + v*B[1]];
+  const poly = [[0, 1, 0, 1]].map(([u0, u1, v0, v1]) => [P(u0,v0), P(u1,v0), P(u1,v1), P(u0,v1)].map(p => p.map(n => n.toFixed(0)).join(',')).join(' '));
+  const blur = Math.round(Math.min(W, H) * .028);
+  const light = $('#light'); light.setAttribute('viewBox', `0 0 ${W} ${H}`); light.setAttribute('width', W); light.setAttribute('height', H);
+  light.innerHTML = `<defs><filter id="lb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${blur}"/></filter>
+    <radialGradient id="lg" cx="45%" cy="40%" r="70%"><stop offset="0" stop-color="#fffaf0" stop-opacity=".78"/><stop offset="1" stop-color="#fff6e6" stop-opacity=".5"/></radialGradient></defs>
+    <g class="lightpanes" filter="url(#lb)">${poly.map(p => `<polygon points="${p}" fill="url(#lg)"/>`).join('')}</g>`;
+  const shade = $('#shade'); shade.setAttribute('viewBox', `0 0 ${W} ${H}`); shade.setAttribute('width', W); shade.setAttribute('height', H);
+  shade.innerHTML = `<defs><filter id="sb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${blur}"/></filter>
+    <mask id="sm"><rect width="${W}" height="${H}" fill="#fff"/><g class="lightpanes" filter="url(#sb)">${poly.map(p => `<polygon points="${p}" fill="#000"/>`).join('')}</g></mask></defs>
+    <rect width="${W}" height="${H}" fill="#b09e7a" opacity=".22" mask="url(#sm)"/>`;
+}
+function leafPath(len, wid){ return `M0,0 C${wid*.9},${len*.18} ${wid},${len*.62} 0,${len} C${-wid},${len*.62} ${-wid*.9},${len*.18} 0,0 Z`; }
+function buildLeaves(){
+  const host = $('#leaves'); host.innerHTML = '';
+  const W = innerWidth, H = innerHeight;
+  const specs = phone() ? [
+    {x:.42, y:-.06, w:.8, rot:118, d:11, a:2.2, seed:'p1', n:9},
+    {x:.62, y:.30, w:.62, rot:150, d:14, a:1.8, seed:'p2', n:7},
+    {x:.30, y:.62, w:.7, rot:132, d:12.5, a:2, seed:'p3', n:8}
+  ] : [
+    {x:.60, y:-.10, w:.42, rot:128, d:11, a:2.4, seed:'c1', n:11},
+    {x:.78, y:.18, w:.34, rot:156, d:14, a:1.8, seed:'c2', n:9},
+    {x:.38, y:-.14, w:.30, rot:102, d:9.5, a:2.8, seed:'c3', n:8},
+    {x:.70, y:.56, w:.36, rot:170, d:13, a:2.0, seed:'c4', n:9},
+    {x:.30, y:.40, w:.24, rot:120, d:15, a:1.6, seed:'c5', n:6}
+  ];
+  specs.forEach(sp => {
+    const R = rng(sp.seed), size = sp.w * W;
+    const d = el('div', 'cluster');
+    d.style.left = (sp.x*W) + 'px'; d.style.top = (sp.y*H) + 'px'; d.style.width = size + 'px'; d.style.height = size + 'px';
+    d.style.setProperty('--d', sp.d + 's'); d.style.setProperty('--a', sp.a + 'deg');
+    d.style.setProperty('--dx', (R()*14 - 7) + 'px'); d.style.setProperty('--dy', (R()*10 - 3) + 'px');
+    d.style.setProperty('--ox', '0px'); d.style.setProperty('--oy', '0px');
+    d.style.animationDelay = (-R()*sp.d) + 's';
+    const L = 600; let svg = `<svg viewBox="0 0 ${L} ${L}"><g transform="rotate(${sp.rot - 90} 0 0)">`;
+    const bx = t => t*L*.95, by = t => Math.sin(t*2.4)*L*.06;
+    svg += `<path d="M0,0 Q${L*.45},${L*.12} ${L*.95},${by(1)}" stroke="#2c2f1e" stroke-width="${7 + R()*3}" fill="none" stroke-linecap="round"/>`;
+    for (let i = 0; i < sp.n; i++){
+      const t = .12 + .84*i/sp.n + R()*.04, x = bx(t), y = by(t) + L*.12*Math.sin(t*Math.PI)*.9;
+      const side = i % 2 ? 1 : -1, ang = side*(38 + R()*30), len = L*(.13 + R()*.09), wid = len*(.2 + R()*.1);
+      const tl = L*(.02 + R()*.04);
+      svg += `<g class="twig" style="--t:${(5 + R()*4).toFixed(1)}s;animation-delay:${(-R()*6).toFixed(1)}s" transform="translate(${x.toFixed(0)},${y.toFixed(0)}) rotate(${ang.toFixed(0)})">
+        <path d="M0,0 L${tl.toFixed(0)},0" stroke="#2c2f1e" stroke-width="3"/>
+        <path transform="translate(${tl.toFixed(0)},0) rotate(-90)" d="${leafPath(len, wid)}" fill="#2c2f1e"/>`;
+      if (R() > .45) svg += `<path transform="translate(${(tl*.4).toFixed(0)},0) rotate(${(-90 + side*55).toFixed(0)})" d="${leafPath(len*.75, wid*.85)}" fill="#2c2f1e"/>`;
+      svg += `</g>`;
+    }
+    svg += `</g></svg>`;
+    d.innerHTML = svg; host.appendChild(d);
+  });
+}
+
+/* ---------------- the cue, typed in once ---------------- */
+function typeCue(now){
+  const c = $('#cue'), small = $('#cueSmall'), CUE = S.cue;
+  if (now || STILL){ c.textContent = CUE; c.classList.add('rest'); small.style.opacity = 1; return; }
+  c.textContent = ''; const span = el('span'), caret = el('span', 'caret'); c.appendChild(span); c.appendChild(caret);
+  let i = 0;
+  const step = () => {
+    span.textContent = CUE.slice(0, ++i);
+    if (i < CUE.length) setTimeout(step, 36 + (CUE[i-1] === ' ' ? 30 : 0));
+    else setTimeout(() => { caret.remove(); c.classList.add('rest'); small.classList.add('on'); }, 500);
+  };
+  setTimeout(step, 600);
+}
+
+/* ---------------- state hooks ---------------- */
+function commit(id, kind, extra){
+  const s = slipById[id]; rec[id] = Object.assign({kind}, extra || {});
+  // the bottom row reads FXApp's record, so a hook records its answers too (under ?state= nothing is stored)
+  FXApp.record('sheet', id, s.p, kind, kind === 'self' ? rec[id].phrase : null);
+  order = order.filter(x => x !== id);
+  const n = slipEls[id]; if (n.parentNode) n.remove(); restoreSlip(n);
+  const was = instant; instant = true;
+  if (kind === 'wrong') markWrong(extra.looked, true);
+  if (kind === 'right') markRight(s.right, true); else markBox(s.right, true);
+  makeFlag(id, s.right);
+  instant = was;
+  markCur(id);   // as for a student, the ring stays on the slip last laid down until the next one is on top
+}
+async function scriptDrop(id, target){
+  // target: a formula key, or {chip:i}
+  if (busy || !order.includes(id)) return;
+  if (order[0] !== id) bringToTop(id);
+  await collapseSub();
+  const n = slipEls[id]; busy = true; const b = liftToFly(n); order = order.filter(x => x !== id); layoutStack();
+  const k = typeof target === 'string' ? target : null;
+  if (k){ const r = inkOf(k).getBoundingClientRect(); setT(n, r.left + r.width/2 + 16, r.top + r.height/2 + 16, .5, 0); warm(k, true); }
+  else setT(n, b.x, b.y, 1, -.4);
+  return resolve(id, n, k ? {k} : {chip:target.chip});
+}
+function hoverDemo(id, k){
+  if (order[0] !== id) bringToTop(id);
+  const n = slipEls[id]; busy = true; liftToFly(n); order = order.filter(x => x !== id); layoutStack(); busy = false;
+  const r = inkOf(k).getBoundingClientRect(), hx = r.left + r.width*.62, hy = r.top + r.height*.55;
+  setT(n, hx + 16, hy + 16, .5, -2.5); warm(k, true);
+  return {n, hx, hy};
+}
+// one answer for each slip, in stack order: on its formula, on another formula (the one looked at first), or a chip
+const MIX = [['a','right'],['l','right'],['s3','wrong',{looked:'logeq'}],['d','right'],['e','right'],['s6','self',{phrase:1}],
+  ['g','wrong',{looked:'pe'}],['s8','right'],['i','right'],['k','self',{phrase:0}],
+  ['b','wrong',{looked:'simpleI'}],['u1','right'],['t4','wrong',{looked:'i'}],['f','wrong',{looked:'union'}],['j','self',{phrase:2}],
+  ['c','right'],['t5','right'],['h','right'],['t10','right']];
+const run = list => list.forEach(([id, kind, x]) => commit(id, kind, x));
+async function applyState(st){
+  instant = true;
+  if (st === 'hover'){ hoverDemo('a', 'simpleFV'); }
+  if (st === 'right'){ await scriptDrop('a', 'simpleI'); }
+  if (st === 'wrong'){ run(MIX.slice(0, 1)); await scriptDrop('l', 'expeq'); }
+  if (st === 'self'){ run(MIX.slice(0, 2)); await scriptDrop('s3', {chip:1}); }
+  if (st === 'table'){ run(MIX.slice(0, 6)); }                       // g, the juice table, on top
+  if (st === 'ptable'){ run(MIX.slice(0, 7)); }                      // s8, the four-coin table, on top
+  // one stack since 2026-12-07: 'break' (once the pause between stacks) is the sheet after ten slips; 'second' and
+  // 'third' (once later stacks) are thirteen laid down and f dropped on its formula, and sixteen laid down
+  if (st === 'break'){ run(MIX.slice(0, 10)); }
+  if (st === 'second'){ run(MIX.slice(0, 13)); await scriptDrop('f', 'pu'); }
+  if (st === 'third'){ run(MIX.slice(0, 16)); }
+  // a laid-down slip reopened: a plain one (a), the area one with its curve (k), the two table ones (g, s8)
+  if (st === 'reopen'){ run(MIX.slice(0, 2)); await reopen('a'); }
+  if (st === 'reopen-curve'){ run(MIX.slice(0, 10)); await reopen('k'); }
+  if (st === 'reopen-table'){ run(MIX.slice(0, 7)); await reopen('g'); }
+  if (st === 'reopen-ex'){ run(MIX.slice(0, 8)); await reopen('s8'); }
+  // finish: every slip laid down, the last one (t10) revealed on its formula, then the card to the next station
+  if (st === 'finish'){ run(MIX.slice(0, 18)); await scriptDrop('t10', 'range'); }
+  layoutStack();
+  instant = false;
+}
+
+window.__sheet = {
+  get rec(){ return JSON.parse(JSON.stringify(rec)); }, get order(){ return order.slice(); }, get stack(){ return si; },
+  get showing(){ return showing; }, get busy(){ return busy; }, get breaking(){ return breaking; }, get finished(){ return finished; },
+  drop: scriptDrop, chip: i => $('#chips').querySelectorAll('.chip')[i].click(), bringToTop, hoverDemo,
+  goStack: i => { setStack(i, true); }, reopen, applyState,
+  flagRect: id => { const f = document.querySelector(`.flag[data-id="${id}"]`); return f && f.getBoundingClientRect().toJSON(); },
+  cellRect: k => cellOf(k).getBoundingClientRect().toJSON(), inkRect: k => inkOf(k).getBoundingClientRect().toJSON(),
+  topRect: () => order.length && slipEls[order[0]].getBoundingClientRect().toJSON(),
+  chipRect: i => document.querySelectorAll('#chips .chip')[i].getBoundingClientRect().toJSON(),
+  sheetView: () => sw.getBoundingClientRect().toJSON(), scrollSheet: y => { sw.scrollTop = y; },
+  setInstant: v => { instant = !!v; },
+  // the bottom row: press square i (0-based, as the student would), and which square is ringed
+  go: i => { const b = document.querySelectorAll('.fxa-parts .fxa-pt')[i]; b.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true})); b.click(); },
+  get cur(){ return ALL.indexOf(curId); },
+  get short(){ return document.documentElement.classList.contains('short'); }
+};
+
+/* ---------------- start ---------------- */
+async function boot(){
+  try { await document.fonts.ready; } catch(_){}
+  buildLight(); buildLeaves();
+  const st = Q.get('state') || 'start';
+  $('#cueSmall').textContent = S.cueSmall;
+  $('#cue').textContent = S.cue;
+  setStack(0, false);
+  relayout();
+  typeCue(st !== 'start');
+  if (st === 'start' && !STILL){ setStack(0, true); }
+  if (st !== 'start') { await applyState(st); relayout(); }
+  requestAnimationFrame(() => document.documentElement.classList.add('live'));
+  document.body.dataset.ready = '1';
+}
+boot();
+})();
+</script>
+</body>
+</html>

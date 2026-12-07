@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Final Exam Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=1207">
+<script src="content.js?v=1207"></script>
+<script src="app.js?v=1207"></script>
+<script src="desk.js?v=1207"></script>
+<style>
+:root{--ink:#2a2110;--ink2:rgba(42,33,16,.66);--ink3:rgba(42,33,16,.5);--hair:rgba(42,33,16,.12);
+  --teal:#2f7f6f;--ease:cubic-bezier(.65,0,.35,1);--rise:cubic-bezier(.2,.7,.2,1)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:#f8f6f1;color:var(--ink);font-family:Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+main{position:relative;z-index:5;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;
+  max-width:1180px;margin:0 auto;padding:72px 48px 64px}
+.in{opacity:0;filter:blur(10px);transform:translateY(8px);transition:opacity .9s var(--rise),filter .9s var(--rise),transform .9s var(--rise)}
+.on .in{opacity:1;filter:none;transform:none}
+h1{margin:0;font:300 92px/1 'Newsreader',Georgia,serif;letter-spacing:-.025em}
+.intro{margin:22px 0 0;max-width:560px;font-size:18px;line-height:1.5;color:var(--ink2)}
+.row{margin-top:52px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.tile{position:relative;display:block;border-radius:4px;padding:10px 10px 20px;color:inherit;text-decoration:none;cursor:pointer;
+  background:rgba(255,255,255,.56);backdrop-filter:blur(22px) saturate(1.15);-webkit-backdrop-filter:blur(22px) saturate(1.15);
+  box-shadow:inset 0 0 0 1px var(--hair),inset 0 1px 0 rgba(255,255,255,.75),0 24px 60px -44px rgba(60,44,20,.45)}
+.tile:hover{box-shadow:inset 0 0 0 1px rgba(42,33,16,.22),inset 0 1px 0 rgba(255,255,255,.75),0 30px 60px -40px rgba(60,44,20,.55)}
+.on .tile.in:hover{transform:translateY(-3px)}
+.tile:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+.tile{transition:opacity .9s var(--rise),filter .9s var(--rise),transform .5s var(--rise),box-shadow .5s var(--rise)}
+.mini{display:block;width:100%;aspect-ratio:8/5;border-radius:3px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(42,33,16,.08)}
+.mini svg{display:block;width:100%;height:100%}
+.lab{display:flex;align-items:center;gap:8px;margin:16px 6px 0;font:500 10.5px/1 'Geist Mono',ui-monospace,monospace;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+.lab b{font-weight:500;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid rgba(42,33,16,.24);letter-spacing:0;font-size:10px}
+.tile.done .lab b{background:#bfe5cf;border-color:var(--teal);color:var(--teal)}
+.tile.next .lab b{border-color:var(--ink);color:var(--ink)}
+.cue{margin:10px 6px 0;font:300 22px/1.22 'Newsreader',Georgia,serif;letter-spacing:-.005em;color:var(--ink)}
+.go{margin-top:44px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.pill{display:inline-block;padding:15px 30px;border-radius:999px;background:var(--ink);color:#f8f6f1;
+  font:500 15px/1 Geist,system-ui,sans-serif;text-decoration:none;letter-spacing:.01em;transition:transform .3s,background .3s}
+.pill:hover{background:#3a2f1a;transform:translateY(-1px)}
+.quiet{padding:12px 16px;border-radius:4px;font:400 13.5px/1 Geist,system-ui,sans-serif;color:var(--ink2);border:0;cursor:pointer;
+  background:rgba(255,255,255,.56);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:inset 0 0 0 1px var(--hair)}
+.quiet:hover{color:var(--ink)}
+.pill:focus-visible,.quiet:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+[hidden]{display:none!important}
+/* the miniatures breathe a little: the wash, the lit sheet, the highlighter */
+.breathe{animation:breathe 7s ease-in-out infinite alternate}
+@keyframes breathe{0%{opacity:.82}100%{opacity:1}}
+html.still .breathe{animation:none}
+@media (max-width:1060px){ h1{font-size:72px} .row{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:760px){
+  main{padding:40px 16px 36px;justify-content:flex-start}
+  h1{font-size:48px}
+  .intro{margin-top:14px;font-size:15.5px}
+  .row{margin-top:28px;gap:10px}
+  .tile{padding:7px 7px 14px}
+  .lab{margin:11px 4px 0;font-size:9.5px;gap:6px}
+  .lab b{width:16px;height:16px;font-size:9px}
+  .cue{margin:7px 4px 0;font-size:16.5px}
+  .go{margin-top:26px}
+  .pill{padding:14px 26px}
+}
+</style>
+</head>
+<body>
+<main id="main">
+  <h1 class="in" id="title"></h1>
+  <p class="intro in" id="intro" style="transition-delay:.12s"></p>
+  <div class="row" id="row"></div>
+  <div class="go in" id="go"><a class="pill" id="pill" href="paint/"></a><button class="quiet" id="restart" type="button" hidden></button></div>
+</main>
+<script>
+const FX = window.FX, A = FX.app, $ = s => document.querySelector(s);
+FXDesk.mount();
+
+// the four miniatures: each station's own material, small (paper and wash; type on a steel bed; the formula
+// sheet with a highlighter stroke; the light table with a lit sheet)
+const MINI = {
+  paint: `<svg viewBox="0 0 240 150"><defs>
+      <filter id="pp"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .47 0 0 0 0 .42 0 0 0 -2.2 1.2"/></filter>
+      <filter id="wash" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="8"/><feDisplacementMap in="SourceGraphic" scale="3.5"/><feGaussianBlur stdDeviation=".8"/></filter>
+    </defs>
+    <rect width="240" height="150" fill="#fbfaf6"/><rect width="240" height="150" filter="url(#pp)" opacity=".5"/>
+    <g class="breathe"><path d="M150,118.5 L150,92.1 C164.3,109.4 183.2,117.2 214,118 L214,118.5 Z" fill="rgba(70,160,138,.42)" filter="url(#wash)"/></g>
+    <path d="M26,118 C66,117 86,104 102,74 C112,54 118,38 120,38 C122,38 128,54 138,74 C154,104 174,117 214,118" fill="none" stroke="#3a3326" stroke-width="1.3"/>
+    <line x1="20" y1="118.5" x2="220" y2="118.5" stroke="#3a3326" stroke-width="1"/>
+    <line x1="150" y1="114" x2="150" y2="123" stroke="#3a3326" stroke-width="1"/></svg>`,
+  proof: `<svg viewBox="0 0 240 150"><defs>
+      <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3037"/><stop offset=".55" stop-color="#1b2026"/><stop offset="1" stop-color="#262c33"/></linearGradient>
+      <filter id="brush"><feTurbulence type="fractalNoise" baseFrequency=".004 .6" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .09 0"/></filter>
+      <filter id="slipsh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity=".45"/></filter>
+    </defs>
+    <rect width="240" height="150" fill="url(#steel)"/><rect width="240" height="150" filter="url(#brush)"/>
+    <g transform="rotate(-1.2 120 75)" filter="url(#slipsh)"><rect x="34" y="22" width="172" height="108" rx="1.5" fill="#efe6d2"/></g>
+    <g transform="rotate(-1.2 120 75)" fill="#3b3326" opacity=".78">
+      <rect x="48" y="44" width="30" height="5" rx="1"/><rect x="82" y="44" width="22" height="5" rx="1"/><rect x="108" y="44" width="40" height="5" rx="1"/><rect x="152" y="44" width="38" height="5" rx="1"/>
+      <rect x="48" y="56" width="54" height="5" rx="1"/><rect x="106" y="56" width="28" height="5" rx="1"/>
+      <rect x="48" y="86" width="30" height="5" rx="1"/><rect x="82" y="86" width="22" height="5" rx="1"/><rect x="108" y="86" width="40" height="5" rx="1"/><rect x="152" y="86" width="38" height="5" rx="1"/>
+      <rect x="48" y="98" width="54" height="5" rx="1"/><rect x="106" y="98" width="46" height="5" rx="1"/>
+    </g>
+    <g transform="rotate(-1.2 120 75)" class="breathe"><line x1="106" y1="106" x2="152" y2="106" stroke="#2f7f6f" stroke-width="1.3" stroke-dasharray="3 2.4"/></g></svg>`,
+  sheet: `<svg viewBox="0 0 240 150"><defs>
+      <filter id="ssh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#5a4626" flood-opacity=".22"/></filter>
+      <filter id="lf"><feGaussianBlur stdDeviation="4"/></filter>
+    </defs>
+    <rect width="240" height="150" fill="#ece5d9"/>
+    <g filter="url(#ssh)"><rect x="52" y="14" width="136" height="150" rx="1.5" fill="#fcfbf7" transform="rotate(-.8 120 80)"/></g>
+    <g transform="rotate(-.8 120 80)" fill="#4a4540" opacity=".7">
+      <rect x="68" y="32" width="26" height="3.4" rx="1"/><rect x="122" y="32" width="44" height="3.4" rx="1"/>
+      <rect x="68" y="50" width="40" height="3.4" rx="1"/><rect x="122" y="50" width="40" height="3.4" rx="1"/>
+      <rect x="64" y="68" width="30" height="3.4" rx="1"/><rect x="104" y="68" width="34" height="3.4" rx="1"/><rect x="146" y="68" width="30" height="3.4" rx="1"/>
+      <rect x="84" y="86" width="70" height="3.4" rx="1"/>
+      <rect x="76" y="104" width="34" height="3.4" rx="1"/><rect x="126" y="104" width="38" height="3.4" rx="1"/>
+      <rect x="80" y="122" width="76" height="3.4" rx="1"/>
+    </g>
+    <g transform="rotate(-.8 120 80)" class="breathe"><rect x="100" y="63.5" width="42" height="12" rx="2" fill="#bfe5cf" opacity=".75" style="mix-blend-mode:multiply"/></g>
+    <g fill="#2c2f1e" opacity=".07" filter="url(#lf)"><ellipse cx="206" cy="18" rx="30" ry="9" transform="rotate(32 206 18)"/><ellipse cx="190" cy="44" rx="22" ry="7" transform="rotate(-20 190 44)"/><ellipse cx="226" cy="58" rx="24" ry="8" transform="rotate(50 226 58)"/></g></svg>`,
+  glass: `<svg viewBox="0 0 240 150"><defs>
+      <radialGradient id="tbl" cx="50%" cy="55%" r="60%"><stop offset="0" stop-color="#f6efd8"/><stop offset=".7" stop-color="#e6dcc0"/><stop offset="1" stop-color="#cfc4a6"/></radialGradient>
+      <radialGradient id="glow" cx="50%" cy="55%" r="55%"><stop offset="0" stop-color="#f6efd8" stop-opacity=".35"/><stop offset="1" stop-color="#f6efd8" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="240" height="150" fill="#12171e"/><ellipse cx="120" cy="80" rx="120" ry="80" fill="url(#glow)"/>
+    <rect x="46" y="34" width="148" height="88" rx="1.5" fill="url(#tbl)"/>
+    <path d="M58,110 C84,109 96,98 106,78 C113,63 117,52 120,52 C123,52 127,63 134,78 C144,98 156,109 182,110" fill="none" stroke="#6b604a" stroke-width="1.1"/>
+    <line x1="54" y1="110.5" x2="186" y2="110.5" stroke="#6b604a" stroke-width=".8"/>
+    <g class="breathe"><path d="M145.75,110.5 L145.75,95.7 C154.1,104.5 165.1,109.35 182,110 L182,110.5 Z" fill="rgba(70,160,138,.45)"/></g>
+    <rect x="54" y="40" width="50" height="27" rx="1.5" fill="rgba(255,255,255,.5)" stroke="rgba(47,127,111,.55)" stroke-width="1"/>
+    <g fill="#3a3326" opacity=".55"><rect x="59" y="47" width="32" height="2.4" rx="1"/><rect x="59" y="53" width="38" height="2.4" rx="1"/><rect x="59" y="59" width="26" height="2.4" rx="1"/></g></svg>`
+};
+
+const CUE = { paint: FX.paintCue, proof: FX.proofCue, sheet: FX.sheet.cue, glass: FX.glassCue };
+const Q = new URLSearchParams(location.search);
+// progress: the real record, or a pretend one for the ?state= previews (nothing is written)
+let prog = FXApp.results();
+if (Q.get('state') === 'resume') prog = { rec: { 'paint:p1': {} }, done: { paint: true, proof: true } };
+if (Q.get('state') === 'done') prog = { rec: { 'paint:p1': {} }, done: { paint: true, proof: true, sheet: true, glass: true } };
+const started = Object.keys(prog.rec).length > 0 || Object.keys(prog.done).length > 0;
+const nextSt = FX.stations.find(s => !prog.done[s.id]);
+
+$('#title').textContent = A.title;
+$('#intro').textContent = A.intro;
+FX.stations.forEach((s, i) => {
+  const t = document.createElement('a');
+  t.href = s.path;
+  t.className = 'tile in' + (prog.done[s.id] ? ' done' : '') + (started && nextSt && nextSt.id === s.id ? ' next' : '');
+  t.style.transitionDelay = (.22 + i * .09) + 's';
+  t.innerHTML = `<div class="mini">${MINI[s.id]}</div><div class="lab"><b>${i + 1}</b><span></span></div><div class="cue"></div>`;
+  t.querySelector('.lab span').textContent = s.label;
+  t.querySelector('.cue').textContent = s.desc;   // the part's one-line description (2026-12-07), not its instruction
+  $('#row').appendChild(t);
+});
+$('#go').style.transitionDelay = '.62s';
+
+const pill = $('#pill'), restart = $('#restart');
+if (!started) { pill.textContent = A.start; pill.href = FX.stations[0].path; }
+else if (nextSt) { pill.textContent = A.resume; pill.href = nextSt.path; }
+else { pill.textContent = A.toSummary; pill.href = 'summary/'; }
+if (started) { restart.hidden = false; restart.textContent = A.restart; }
+restart.addEventListener('click', () => { FXApp.reset(); location.href = location.pathname; });
+
+requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('on')));
+// once the tiles have come in, a hover lifts them at once (the entrance delay would hold the lift back)
+setTimeout(() => document.querySelectorAll('.tile').forEach(t => t.style.transitionDelay = '0s'), 1600);
+</script>
+</body>
+</html>

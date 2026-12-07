@@ -1,0 +1,1136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Compare two problems</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script src="../content.js?v=1207"></script>
+<link rel="stylesheet" href="../app.css?v=1207">
+<script src="../app.js?v=1207"></script>
+<style>
+:root{
+  --room:#100f0e;
+  --light:#f0e8da; --light2:rgba(240,232,218,.68); --light3:rgba(240,232,218,.5); --lhair:rgba(240,232,218,.13);
+  --ink:#231911; --graphite:#463e36; --paper:#ebe2cf;
+  --ease:cubic-bezier(.65,0,.35,1);
+  --pw:960px; --fs:28px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:clip}
+body{background:var(--room);color:var(--light);font-family:Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100dvh}
+button{font:inherit;color:inherit}
+.katex{font-size:1.04em;white-space:nowrap}
+
+/* ---------------- the room ---------------- */
+#bed{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:0;display:block}
+#pile{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+#glow{position:fixed;inset:-4%;z-index:3;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(ellipse 62% 78% at 2% 46%, rgba(255,186,116,.15), rgba(255,170,100,.05) 46%, rgba(0,0,0,0) 72%);
+  animation:breathe 9.7s ease-in-out infinite alternate, sway 27s ease-in-out infinite alternate}
+#glow::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse 34% 46% at 8% 45%, rgba(255,214,160,.09), rgba(0,0,0,0) 70%);
+  animation:breathe2 6.1s ease-in-out infinite alternate}
+@keyframes breathe{0%{opacity:.8}55%{opacity:.97}100%{opacity:.88}}
+@keyframes breathe2{0%{opacity:.6}100%{opacity:1}}
+@keyframes sway{0%{transform:translate(0,0)}100%{transform:translate(1.4%,-.8%)}}
+#dust{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:4;pointer-events:none}
+html.still #glow,html.still #glow::after{animation:none}
+@media (prefers-reduced-motion:reduce){#glow,#glow::after{animation:none}}
+
+/* ---------------- stage ---------------- */
+#stage{position:relative;min-height:100dvh;display:flex;justify-content:center;padding:clamp(22px,5vh,48px) 24px 32px;
+  padding-bottom:max(32px, var(--fxa-parts-room, 0px))}   /* the bottom row's room (app.js keeps the variable current) */
+#col{position:relative;width:var(--pw)}
+#head{position:relative;z-index:6;margin:0 0 clamp(16px,3vh,28px)}
+#top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 clamp(10px,2.2vh,20px)}
+#cue{font-family:Newsreader,serif;font-weight:300;font-size:34px;line-height:1.14;letter-spacing:-.012em;margin:0;color:var(--light);min-height:1.14em;text-wrap:balance}
+#cue .caret{display:inline-block;width:1px;height:.86em;background:var(--light2);margin-left:3px;vertical-align:-3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#cueSmall{font-size:15px;line-height:1.4;color:var(--light2);margin:8px 0 0;opacity:0;filter:blur(10px);transition:opacity .8s ease, filter .8s ease}
+#cueSmall.on{opacity:1;filter:none}
+/* the count stands at the right end of the question's first line (2026-12-07: the strip, with Home and Summary
+   added, fills the top line at every size); its line box is the question's line height, so it sits centred on it */
+#count{float:right;margin-left:16px;line-height:calc(34px*1.14);font-family:"Geist Mono",monospace;font-size:12px;letter-spacing:.06em;color:var(--light3);transition:opacity .4s ease, filter .4s ease}
+#count.swap{opacity:0;filter:blur(6px)}
+#slot{position:relative;z-index:2;width:var(--pw);height:560px;transition:height .6s var(--ease);touch-action:manipulation}
+
+/* ---------------- the proof sheet ---------------- */
+.paper{position:absolute;left:0;top:0;width:var(--pw);height:620px;transform-origin:0 0;border-radius:1.5px;background:var(--paper);
+  box-shadow:0 0 0 .5px rgba(18,10,4,.5), 1px 1px 1px rgba(0,0,0,.4), 10px 7px 18px -6px rgba(0,0,0,.62), 34px 26px 60px -24px rgba(0,0,0,.6);
+  will-change:transform}
+.paper .tex{position:absolute;inset:0;border-radius:inherit;background-color:var(--paper);background-image:var(--tile);background-size:var(--tileSize,512px)}
+.paper .fall{position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:multiply;
+  background:linear-gradient(90deg,#fffdf8 0%,#faf5ec 30%,#ece3d4 78%,#e2d8c6 100%), linear-gradient(180deg,rgba(255,255,255,0) 70%,rgba(120,100,80,.06) 100%);
+  box-shadow:inset 1.5px 0 0 rgba(255,252,244,.9), inset -1px 0 0 rgba(90,70,50,.22), inset 0 -1px 0 rgba(90,70,50,.18), inset 0 1px 0 rgba(255,250,240,.5)}
+.pbody{position:absolute;inset:0;padding:calc(var(--fs)*1.9) calc(var(--fs)*2.3) calc(var(--fs)*1.7);display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "bot";row-gap:calc(var(--fs)*1.35)}
+.prob.top{grid-area:top}.prob.bottom{grid-area:bot}
+.hasTable .pgrid{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"top tbl" "bot tbl";column-gap:calc(var(--fs)*1.6)}
+.print{font-family:Newsreader,serif;font-weight:400;font-optical-sizing:auto;font-size:var(--fs);line-height:1.8;color:var(--ink);margin:0;letter-spacing:.002em}
+.inked{filter:url(#press)}
+.paper.blank .inked{clip-path:inset(0 100% 0 0)}
+.seg.mk.inked2{color:var(--rightInk)}
+.seg.mk{transition:color .5s ease;outline:none}
+.work{font-family:Geist,sans-serif;font-weight:400;font-size:calc(var(--fs)*.6);line-height:1.5;color:var(--graphite);margin-top:calc(var(--fs)*.32);min-height:1.5em}
+.work .katex{font-size:1.06em}
+.work .u{visibility:hidden}
+.work .u.on,.work.typed .u{visibility:visible}
+/* the solution line (2026-12-07): the numbers put in and the answer, typed under the work line in the same hand,
+   the ink a little stronger so it reads as the result */
+.work.sol{margin-top:calc(var(--fs)*.1);color:var(--ink);font-weight:500}
+.note{margin:calc(var(--fs)*1.25) 0 0;font-family:Geist,sans-serif;font-size:calc(var(--fs)*.56);line-height:1.45;color:var(--graphite);
+  opacity:0;filter:blur(10px);transform:translateY(4px);transition:opacity .8s ease, filter .8s ease, transform .8s var(--ease)}
+.note.on{opacity:.92;filter:none;transform:none}
+.note .katex{font-size:1.06em}
+/* figures: an engraved block set beside its sentence, printed in the same ink and press as the type.
+   The second ink (--tint) prints the part a sentence asks for, on the reveal. It is not a judgement. */
+.hasFig .pgrid{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"top ftop" "bot fbot";column-gap:calc(var(--fs)*1.5)}
+figure.fig{position:relative;margin:calc(var(--fs)*.25) 0 0;width:calc(var(--fs)*10.2);height:calc(var(--fs)*5.9);align-self:start}
+figure.fig.top{grid-area:ftop}figure.fig.bottom{grid-area:fbot}
+figure.fig svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+figure.fig .tint{visibility:hidden;mix-blend-mode:multiply;filter:url(#press)}
+figure.fig .tint.on{visibility:visible}
+figure.fig text{font-family:KaTeX_Main,'Times New Roman',serif;fill:var(--ink)}
+figure.fig text.w{font-family:Newsreader,serif;font-style:italic;font-weight:400}
+figure.fig tspan.w0{font-family:Newsreader,serif;font-weight:400}
+figure.fig text.v{font-family:KaTeX_Math,'Times New Roman',serif;font-style:italic}
+figure.tbl{grid-area:tbl;align-self:center;margin:0;display:table}
+figure.tbl figcaption{display:table-caption;caption-side:top;font-family:Newsreader,serif;font-style:italic;font-weight:300;font-size:calc(var(--fs)*.54);line-height:1.35;color:var(--ink);padding-bottom:10px}
+figure.tbl table{border-collapse:collapse;font-family:Newsreader,serif;font-size:calc(var(--fs)*.56);font-variant-numeric:lining-nums tabular-nums;color:var(--ink)}
+figure.tbl th,figure.tbl td{padding:.28em .62em;text-align:right;font-weight:400}
+figure.tbl tr:first-child th{font-style:italic;border-bottom:1px solid rgba(35,25,17,.7)}
+figure.tbl th:first-child{text-align:left;padding-left:0;font-style:italic}
+figure.tbl tr:last-child th,figure.tbl tr:last-child td{border-top:1px solid rgba(35,25,17,.55)}
+figure.tbl td:last-child,figure.tbl th:last-child{border-left:1px solid rgba(35,25,17,.45)}
+.marks{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;filter:url(#pencil)}
+.marks path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ul{stroke:#2f2922;stroke-width:1.15;opacity:.5;stroke-dasharray:100;transition:opacity .25s ease, stroke .5s ease}
+.ul.hot{opacity:.95;stroke-width:1.4}
+.ul.d{stroke:var(--rightInk);opacity:.95;stroke-width:1.7;stroke-dasharray:none}
+.ul.n{stroke:var(--nearInk);opacity:.95;stroke-width:1.5;stroke-dasharray:6 4}
+.ul.x{stroke:#2f2922;opacity:.34;stroke-dasharray:1.2 4.2}
+.circ{stroke:#2b251f;stroke-width:1.8;opacity:.82;stroke-dasharray:100;transition:stroke .5s ease, opacity .5s ease}
+.circ.right{stroke:var(--rightInk);stroke-width:2.3;opacity:1;stroke-dasharray:none}
+.circ.near{stroke:var(--nearInk);stroke-width:2;opacity:1;stroke-dasharray:10 6}
+.circ.wrong{stroke:var(--wrongInk);stroke-width:2;opacity:.95;stroke-dasharray:2.4 6}
+.tags{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;font-family:"Geist Mono",monospace;font-size:11.5px;font-weight:500;line-height:13px;letter-spacing:.01em;white-space:nowrap;
+  opacity:0;filter:blur(6px);transform:translateY(3px);transition:opacity .7s ease, filter .7s ease, transform .7s var(--ease)}
+.tag.n{color:var(--nearInk)}
+.tag.x{color:#4a423a}
+.tag.on{opacity:1;filter:none;transform:none}
+.tag.x.on{opacity:.62}
+.roller{position:absolute;top:-1px;bottom:-1px;left:0;width:300px;pointer-events:none;opacity:0;mix-blend-mode:multiply;
+  background:linear-gradient(90deg,rgba(40,26,12,0) 0%,rgba(40,26,12,.06) 30%,rgba(40,26,12,.17) 52%,rgba(40,26,12,.1) 58%,rgba(40,26,12,0) 74%)}
+.dim{position:absolute;inset:0;border-radius:inherit;background:rgba(14,11,8,.55);opacity:0;pointer-events:none;transition:opacity .9s ease}
+.paper.filed .dim{opacity:1}
+
+/* ---------------- controls ---------------- */
+#controls{position:relative;z-index:6;display:grid;grid-template-columns:auto 1fr auto auto;grid-template-areas:"same . chips next";
+  align-items:center;column-gap:10px;row-gap:10px;margin-top:clamp(16px,3vh,26px);transition:opacity .5s ease, filter .5s ease}
+.glass{background:rgba(42,38,34,.56);-webkit-backdrop-filter:blur(22px) saturate(1.15);backdrop-filter:blur(22px) saturate(1.15);
+  border:1px solid var(--lhair);box-shadow:inset 0 1px 0 rgba(255,246,232,.07);border-radius:4px}
+.ctl{grid-area:same;justify-self:start;font-size:15px;padding:10px 18px;color:var(--light);cursor:pointer;
+  transition:background .3s ease, border-color .4s ease, color .3s ease, transform .4s var(--ease), opacity .4s ease}
+.ctl:hover{background:rgba(58,53,48,.66)}
+.ctl:active{transform:translateY(1px)}
+.ctl.j-right{border:1.5px solid var(--rightGlow);background:rgba(70,160,138,.2);padding:9.5px 17.5px}
+.ctl.j-wrong{border:1.5px dashed var(--wrongGlow);padding:9.5px 17.5px}
+.ctl.j-answer{border:1px solid var(--rightGlow)}
+body.locked .ctl{cursor:default}
+#chips{grid-area:chips;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.chip{font-size:14px;padding:8px 12px;color:var(--light2);cursor:pointer;transition:background .3s ease, color .3s ease, opacity .45s ease, filter .45s ease, transform .4s var(--ease)}
+.chip:hover{background:rgba(58,53,48,.66);color:var(--light)}
+.chip.chosen{background:rgba(76,70,63,.72);color:var(--light);border-color:rgba(240,232,218,.3)}
+#chips.away .chip{opacity:0;filter:blur(8px);pointer-events:none}
+#chips.gone{display:none}
+#controls:has(#chips.gone){row-gap:0}   /* no empty gap under the controls once the chips have gone (phone: two rows) */
+#next{grid-area:next;display:none;align-items:center;gap:10px;font-size:15px;font-weight:500;padding:11px 26px;border-radius:999px;cursor:pointer;
+  background:#0d0b09;color:#f4ecdf;border:1px solid rgba(240,232,218,.24);
+  box-shadow:inset 0 1px 0 rgba(255,240,220,.12), 0 10px 24px -12px rgba(0,0,0,.8);transition:background .3s ease, transform .4s var(--ease)}
+#next:hover{background:#1a1612}
+#next.on{display:inline-flex;animation:arrive .7s var(--ease) both}
+@keyframes arrive{from{opacity:0;filter:blur(10px);transform:translateY(6px)}to{opacity:1;filter:blur(0);transform:none}}
+.arrive{animation:arrive .8s var(--ease) both}
+
+/* ---------------- tablet ---------------- */
+@media (min-width:761px) and (max-width:1180px){
+  #cue{font-size:29px}
+  #count{line-height:calc(29px*1.14)}
+}
+/* ---------------- phone ---------------- */
+@media (max-width:760px){
+  #stage{padding:14px 16px 16px;padding-bottom:max(16px, var(--fxa-parts-room, 0px))}
+  #head{margin-bottom:12px}
+  #top{margin-bottom:10px}
+  #cue{font-size:23px}
+  #count{line-height:calc(23px*1.14);margin-left:12px}
+  #cueSmall{font-size:14px;margin-top:6px;max-height:6em;overflow:hidden;
+    transition:opacity .8s ease, filter .8s ease, max-height .6s var(--ease), margin-top .6s var(--ease)}
+  /* after the reveal the instruction under the question has done its job: on the phone it folds away, so the
+     revealed sheet (work and solution lines, the note) has its room above the bottom row; it is back with the
+     next sheet (2026-12-07) */
+  #cueSmall.on.folded{max-height:0;margin-top:0;opacity:0;filter:blur(10px)}
+  .paper{height:auto}
+  .pbody{position:relative;inset:auto;padding:22px 18px 18px;overflow:visible}
+  .hasTable .pgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "tbl" "bot";row-gap:calc(var(--fs)*1.2)}
+  .hasFig .pgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "bot";row-gap:calc(var(--fs)*1.1)}
+  figure.fig{width:100%;height:var(--figH,84px);margin:calc(var(--fs)*.15) 0 calc(var(--fs)*.1)}
+  .print{line-height:var(--lh,2.06)}
+  .work{font-size:15px}
+  .note{font-size:14px}
+  /* the note takes no room until it is printed, so the controls stay on the screen */
+  .note:not(.on){display:none}
+  .note.on{animation:arrive .8s var(--ease) both}
+  /* a pair too tall for the bottom row's room: the second problem's work and solution lines, too, take no room
+     until they are typed (fit) */
+  .work.held{display:none}
+  /* the last phone step (fit): only for a pair that does not fit at 14px (375×812: the table pair, revealed) */
+  .paper.compact .pbody{padding:12px 16px 10px}
+  .paper.compact .work{font-size:14px}   /* the work and solution lines at the size of the table and the note */
+  .paper.compact .note{margin-top:calc(var(--fs)*.6)}
+  figure.tbl figcaption{font-size:14px}
+  figure.tbl table{font-size:14px}
+  figure.tbl th,figure.tbl td{padding:.26em .5em}
+  .tag{font-size:var(--tagFs,11px);line-height:1.15;letter-spacing:0}
+  #controls{grid-template-columns:auto 1fr auto;grid-template-areas:"same . next" "chips chips chips";margin-top:14px}
+  #chips{justify-content:flex-start}
+  .chip{font-size:14px;padding:8px 11px}
+}
+</style>
+</head>
+<body>
+<canvas id="bed" aria-hidden="true"></canvas>
+<div id="pile"></div>
+<main id="stage">
+  <div id="col">
+    <header id="head"><div id="top"></div><span id="count"></span><p id="cue"></p><p id="cueSmall"></p></header>
+    <div id="slot"></div>
+    <div id="controls">
+      <button id="same" class="glass ctl" type="button"></button>
+      <div id="chips"></div>
+      <button id="next" class="pill" type="button"></button>
+    </div>
+  </div>
+</main>
+<div id="glow" aria-hidden="true"></div>
+<canvas id="dust" aria-hidden="true"></canvas>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- letterpress: mottled ink with a full rim, a shaded shoulder where the paper bends away from the lamp
+         (left), a lit wall facing it (right), and a little depth inside the stroke -->
+    <filter id="press" x="-4%" y="-20%" width="108%" height="140%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="3" seed="11" result="tn"/>
+      <feColorMatrix in="tn" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.15 0 0 0 1.5" result="mott"/>
+      <feMorphology in="SourceAlpha" operator="erode" radius=".65" result="core"/>
+      <feComposite in="SourceAlpha" in2="core" operator="out" result="rim"/>
+      <feComposite in="mott" in2="core" operator="in" result="coreMott"/>
+      <feMerge result="cover"><feMergeNode in="coreMott"/><feMergeNode in="rim"/></feMerge>
+      <feComposite in="SourceGraphic" in2="cover" operator="in" result="ink"/>
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.25" result="b1"/>
+      <feOffset in="b1" dx="-1.5" dy="-.7" result="b1o"/>
+      <feComposite in="b1o" in2="SourceAlpha" operator="out" result="sh"/>
+      <feFlood flood-color="#3a2612" flood-opacity=".34"/>
+      <feComposite in2="sh" operator="in" result="shadow"/>
+      <feGaussianBlur in="SourceAlpha" stdDeviation=".6" result="b2"/>
+      <feOffset in="b2" dx="1.25" dy=".65" result="b2o"/>
+      <feComposite in="b2o" in2="SourceAlpha" operator="out" result="hl"/>
+      <feFlood flood-color="#fff7e6" flood-opacity=".9"/>
+      <feComposite in2="hl" operator="in" result="lit"/>
+      <feOffset in="SourceAlpha" dx="1" dy=".5" result="sa"/>
+      <feComposite in="SourceAlpha" in2="sa" operator="out" result="iw"/>
+      <feGaussianBlur in="iw" stdDeviation=".45" result="iwb"/>
+      <feFlood flood-color="#000" flood-opacity=".38"/>
+      <feComposite in2="iwb" operator="in" result="inner0"/>
+      <feComposite in="inner0" in2="SourceAlpha" operator="in" result="inner"/>
+      <feMerge><feMergeNode in="shadow"/><feMergeNode in="lit"/><feMergeNode in="ink"/><feMergeNode in="inner"/></feMerge>
+    </filter>
+    <!-- graphite: a slightly wandering, grainy line -->
+    <filter id="pencil" x="-5%" y="-30%" width="110%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 2.05" result="g"/>
+      <feComposite in="d" in2="g" operator="in"/>
+    </filter>
+  </defs>
+</svg>
+
+<script>
+(function(){
+'use strict';
+const FX = window.FX, PR = FX.proof, TONE = FX.tone;
+const Q = new URLSearchParams(location.search);
+const STILL = Q.get('still') === '1';
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (STILL) document.documentElement.classList.add('still');
+const EASE = 'cubic-bezier(.65,0,.35,1)';
+// the only words this render adds (all listed in the report); figure labels come from content.js
+// (z marks, x values, P(x), class labels, the axis name), except the letter x at the end of the coin axis
+const L_NUM = 'changes only the numbers', L_NONE = 'does not change the method', L_NEXT = 'Next';   // wording redo 2026-12-07
+// the second ink: a quiet slate blue, printed over the paper (multiply). Not FX.tone: it marks what a
+// sentence asks for, not whether the student was right.
+const TINT = '#8ea6c8', TINT_A = .92;
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const NS = 'http://www.w3.org/2000/svg';
+const sv = (t, a) => { const e = document.createElementNS(NS, t); if (a) for (const k in a) e.setAttribute(k, a[k]); return e; };
+const phone = () => innerWidth <= 760;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let instant = false;
+const quick = () => instant || REDUCED;
+const pause = ms => quick() ? Promise.resolve() : wait(ms);
+function rng(seed){ let x = 2166136261; for (const ch of String(seed)) x = Math.imul(x ^ ch.charCodeAt(0), 16777619) >>> 0; return () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; }; }
+function prose(node, s){ node.innerHTML = s.replace(/\\\$/g, '$'); renderMathInElement(node, {delimiters:[{left:'\\(', right:'\\)', display:false}], throwOnError:false}); return node; }
+async function play(node, frames, opts){
+  const last = frames[frames.length - 1];
+  const setLast = () => { for (const k in last) if (k !== 'offset' && k !== 'easing') node.style[k] = last[k]; };
+  if (quick()) { setLast(); return; }
+  const a = node.animate(frames, Object.assign({easing:EASE, fill:'forwards'}, opts));
+  try { await a.finished; } catch(_){ return; }
+  setLast(); a.cancel();
+}
+const root = document.documentElement.style;
+root.setProperty('--rightInk', TONE.right.ink); root.setProperty('--nearInk', TONE.near.ink); root.setProperty('--wrongInk', TONE.wrong.ink);
+root.setProperty('--rightGlow', TONE.right.glow); root.setProperty('--nearGlow', TONE.near.glow); root.setProperty('--wrongGlow', TONE.wrong.glow);
+root.setProperty('--rightFill', TONE.right.fill);
+
+/* =============================== materials =============================== */
+function hash(x, y){ let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function vnoise(x, y){
+  const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, sx = fx*fx*(3 - 2*fx), sy = fy*fy*(3 - 2*fy);
+  const a = hash(x0, y0), b = hash(x0 + 1, y0), c = hash(x0, y0 + 1), d = hash(x0 + 1, y0 + 1);
+  return a + (b - a)*sx + (c - a)*sy + (a - b - c + d)*sx*sy;
+}
+function lampPos(){ const W = innerWidth, H = innerHeight; return phone() ? {x:-.32*W, y:.26*H} : {x:-.08*W, y:.44*H}; }
+
+/* cotton paper under raking light from the left: a tileable height field (tooth, felt, fibres) lit as a bump map */
+function paperTile(){
+  const N = 512, R = rng('cotton'), H = new Float32Array(N*N);
+  const oct = [[128, .5], [64, .26], [32, .16], [16, .12], [8, .11], [4, .1], [2, .08]];
+  for (const [cell, amp] of oct){
+    const n = N / cell, lat = new Float32Array(n*n); for (let k = 0; k < n*n; k++) lat[k] = R();
+    for (let y = 0; y < N; y++){
+      const gy = y / cell, y0 = Math.floor(gy), fy = gy - y0, sy = fy*fy*(3 - 2*fy), r0 = (y0 % n)*n, r1 = ((y0 + 1) % n)*n;
+      for (let x = 0; x < N; x++){
+        const gx = x / cell, x0 = Math.floor(gx), fx = gx - x0, sx = fx*fx*(3 - 2*fx), c0 = x0 % n, c1 = (x0 + 1) % n;
+        const a = lat[r0 + c0], b = lat[r0 + c1], c = lat[r1 + c0], d = lat[r1 + c1];
+        H[y*N + x] += amp*(a + (b - a)*sx + (c - a)*sy + (a - b - c + d)*sx*sy);
+      }
+    }
+  }
+  const fc = document.createElement('canvas'); fc.width = fc.height = N; const fg = fc.getContext('2d'); fg.lineCap = 'round';
+  for (let k = 0; k < 520; k++){
+    const x = R()*N, y = R()*N, a = R()*Math.PI*2, len = 5 + R()*R()*70, bend = (R() - .5)*1.1;
+    fg.strokeStyle = `rgba(255,255,255,${(.06 + R()*.2).toFixed(2)})`; fg.lineWidth = .4 + R()*.8;
+    const ex = x + Math.cos(a)*len, ey = y + Math.sin(a)*len, mx = x + Math.cos(a + bend)*len*.5, my = y + Math.sin(a + bend)*len*.5;
+    for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]){ fg.beginPath(); fg.moveTo(x + ox, y + oy); fg.quadraticCurveTo(mx + ox, my + oy, ex + ox, ey + oy); fg.stroke(); }
+  }
+  const fd = fg.getImageData(0, 0, N, N).data;
+  for (let k = 0; k < N*N; k++) H[k] += fd[k*4 + 3] / 255 * .16 + (R() - .5)*.035;
+  const Lx = -.86, Ly = -.2, Lz = .47, ll = Math.hypot(Lx, Ly, Lz), lx = Lx/ll, ly = Ly/ll, lz = Lz/ll;
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); const img = g.createImageData(N, N), d = img.data;
+  const base = [239, 232, 218], bump = 3.1;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+    const i = y*N + x;
+    const dx = H[y*N + (x + 1) % N] - H[y*N + (x - 1 + N) % N], dy = H[((y + 1) % N)*N + x] - H[((y - 1 + N) % N)*N + x];
+    const nx = -dx*bump, ny = -dy*bump, nl = Math.hypot(nx, ny, 1);
+    const s = Math.max(0, (nx*lx + ny*ly + lz) / nl) / lz;
+    const v = .9 + .1*s + (H[i] - .7)*.01;
+    d[i*4] = Math.min(255, base[0]*v); d[i*4 + 1] = Math.min(255, base[1]*v); d[i*4 + 2] = Math.min(255, base[2]*v*.995); d[i*4 + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  return new Promise(res => c.toBlob(b => res(URL.createObjectURL(b)), 'image/png'));
+}
+
+/* the press bed: dark ground steel, fine horizontal grinding marks, lit from the left by one warm lamp */
+function renderBed(){
+  const W = innerWidth, H = innerHeight, c = $('#bed'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data, R = rng('bed' + W + 'x' + H);
+  const row = new Float32Array(H); let a = 0;
+  for (let y = 0; y < H; y++){ a = a*.3 + (R() - .5)*1.6; row[y] = Math.max(-1, Math.min(1, a)); }
+  const L = lampPos(), sx = phone() ? .04*W : .13*W, sy = .5*H, sgx = (phone() ? .3 : .11)*W, sgy = .5*H;
+  for (let y = 0; y < H; y++){
+    for (let x = 0; x < W; x++){
+      const patch = vnoise(x/95, y/2.6 + 40), blot = vnoise(x/520 + 9.3, y/380 + 3.1), grain = R();
+      const streak = row[y]*(patch - .3);
+      const alb = .27 + .06*streak + .06*(blot - .5) + .035*(grain - .5);
+      const dx = (x - L.x)/W, dy = (y - L.y)/W, E = 1/(1 + (dx*dx + dy*dy)/.085);
+      const lobe = Math.exp(-((x - sx)*(x - sx)/(2*sgx*sgx) + (y - sy)*(y - sy)/(2*sgy*sgy)));
+      const sp = lobe*(.28 + 1.1*Math.max(0, streak + .15))*(.55 + .9*blot) + (grain > .9985 ? lobe*1.2 : 0);
+      const vx = x/W - .5, vy = y/H - .5, vig = 1 - .5*Math.min(1, Math.max(0, (Math.hypot(vx*1.05, vy*.9) - .28)/.5));
+      const r = alb*(.06*.78 + .40*E*1.0) + sp*.09*1.0, gg = alb*(.06*.82 + .40*E*.85) + sp*.09*.88, bb = alb*(.06*.9 + .40*E*.68) + sp*.09*.74;
+      const i = (y*W + x)*4;
+      d[i] = Math.min(255, 255*r*vig + 2); d[i + 1] = Math.min(255, 255*gg*vig + 2); d[i + 2] = Math.min(255, 255*bb*vig + 3); d[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+}
+
+/* dust in the lamp light: a few soft motes, slow */
+function startDust(){
+  const c = $('#dust'), g = c.getContext('2d'), R = rng('dust');
+  let W = 0, H = 0, motes = [];
+  function init(){ W = innerWidth; H = innerHeight; c.width = W; c.height = H; motes = []; const n = phone() ? 9 : 20;
+    for (let k = 0; k < n; k++) motes.push({x:R()*W*.62, y:R()*H, z:R(), vx:(R()*.6 + .2)*.05, vy:(R() - .5)*.04, ph:R()*6.283}); }
+  init(); addEventListener('resize', init);
+  const moving = !STILL && !REDUCED;
+  let last = -1e9;
+  function frame(t){
+    if (t - last > 40){
+      last = t; g.clearRect(0, 0, W, H); const L = lampPos();
+      for (const m of motes){
+        if (moving){ m.x += m.vx*(1 + m.z) + Math.sin(t/4100 + m.ph)*.035; m.y += m.vy + Math.cos(t/5300 + m.ph)*.03;
+          if (m.x > W*.7) m.x = -12; if (m.y > H + 12) m.y = -12; if (m.y < -12) m.y = H + 12; }
+        const dx = (m.x - L.x)/W, dy = (m.y - L.y)/W, E = 1/(1 + (dx*dx + dy*dy)/.06), tw = .72 + .28*Math.sin(t/1900 + m.ph*3);
+        const rr = (.8 + m.z*m.z*5)*2.2, al = E*(m.z > .72 ? .07 : .26)*tw;
+        const gr = g.createRadialGradient(m.x, m.y, 0, m.x, m.y, rr); gr.addColorStop(0, `rgba(255,224,178,${al.toFixed(3)})`); gr.addColorStop(1, 'rgba(255,224,178,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(m.x, m.y, rr, 0, 6.2832); g.fill();
+      }
+    }
+    if (moving) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* =============================== the proofs =============================== */
+const kindOf = s => typeof s === 'string' ? null : ('d' in s ? 'd' : ('n' in s ? 'n' : 'x'));
+const papers = [], rec = {};
+const pile = [];   // the filed sheets, bottom to top (a sheet taken back off the pile leaves this list)
+let cur = null, state = 'idle', PH = 600;
+const REST = 'translate(0px, 0px) rotate(-0.28deg) scale(1)';
+// the slot follows the open sheet's height (on the phone the sheet grows when its note is printed)
+const slotWatch = new ResizeObserver(() => { if (cur && cur.paper.parentNode === $('#slot')) $('#slot').style.height = cur.paper.offsetHeight + 'px'; });
+
+function buildTable(t){
+  const fig = el('figure', 'tbl');
+  const cap = el('figcaption', 'inked'); prose(cap, t.title); fig.appendChild(cap);
+  const tb = el('table', 'inked'), hr = el('tr'); hr.appendChild(el('th'));
+  t.cols.forEach(c => hr.appendChild(el('th', '', c))); tb.appendChild(hr);
+  t.rows.forEach(r => { const tr = el('tr'); r.forEach((v, k) => { const c = el(k ? 'td' : 'th'); c.textContent = String(v); tr.appendChild(c); }); tb.appendChild(tr); });
+  fig.appendChild(tb); return fig;
+}
+/* ---------- figures: the paint station's pictures (normal, bars, hist), engraved in the sheet's own ink ---------- */
+const zText = v => v === 0 ? '0' : (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+const fr = v => +v.toFixed(1);
+const rectD = (x, y, w, h) => `M${fr(x)},${fr(y)} H${fr(x + w)} V${fr(y + h)} H${fr(x)} Z`;
+const FIGK = {
+  normal(spec, b, P){
+    const mk = spec.marks, Z = 3.5, lab = P.lf*1.75;
+    const w = Math.min(b.w, (b.h - lab)*(phone() ? 3.1 : 2.2)), x0 = b.x + (b.w - w)/2;
+    const X = z => x0 + (z + Z)/(2*Z)*w, y0 = b.y + b.h - lab, ph = (y0 - b.y)*.97;
+    const Y = z => y0 - ph*Math.exp(-z*z/2);
+    const seg = (a, c) => { const n = Math.max(6, Math.ceil((c - a)*30)); let s = ''; for (let i = 0; i <= n; i++){ const z = a + (c - a)*i/n; s += ` L${fr(X(z))},${fr(Y(z))}`; } return s; };
+    const reg = (name, a, c) => { P.regions[name] = `M${fr(X(a))},${fr(y0)}` + seg(a, c) + ` L${fr(X(c))},${fr(y0)} Z`; };
+    reg('left', -Z, mk[0]); reg('mid', mk[0], mk[1]); reg('right', mk[1], Z);
+    P.lines.push(`M${fr(x0 - 6)},${fr(y0)} H${fr(x0 + w + 6)}`);
+    P.lines.push('M' + seg(-Z, Z).slice(2));
+    mk.forEach(v => P.lines.push(`M${fr(X(v))},${fr(y0 + P.lf*.3)} V${fr(Y(v))}`));
+    mk.forEach(v => P.texts.push({x:X(v), y:y0 + P.lf*1.4, s:zText(v)}));
+  },
+  bars(spec, b, P){
+    const T = FX.tables[spec.table], n = T.x.length, mx = Math.max(...T.heights), ff = P.lf*.8;
+    const top = ff*2.5 + 4, bot = P.lf*1.55;
+    const w = Math.min(b.w - P.lf*1.2, phone() ? 250 : 1e9), x0 = b.x + (b.w - P.lf*1.2 - w)/2;
+    const y0 = b.y + b.h - bot, maxH = y0 - b.y - top, slot = w/n, bw = slot*.56;
+    T.x.forEach((xv, i) => {
+      const cx = x0 + slot*(i + .5), h = T.heights[i]/mx*maxH, bx = cx - bw/2, yt = y0 - h;
+      P.regions[String(xv)] = rectD(bx, yt, bw, h);
+      P.lines.push(`M${fr(bx)},${fr(y0)} V${fr(yt)} H${fr(bx + bw)} V${fr(y0)}`);
+      P.texts.push({x:cx, y:y0 + P.lf*1.15, s:String(xv)});
+      const m = /\\[td]?frac\{(\d+)\}\{(\d+)\}/.exec(T.p[i]);
+      if (m){ const ym = yt - 5 - ff*1.05;
+        P.texts.push({x:cx, y:ym - ff*.22, s:m[1], size:ff}); P.texts.push({x:cx, y:ym + ff*.86, s:m[2], size:ff});
+        const hw = Math.max(m[1].length, m[2].length)*ff*.3 + 1.5; P.thin.push(`M${fr(cx - hw)},${fr(ym)} H${fr(cx + hw)}`); }
+    });
+    P.lines.push(`M${fr(x0 - 6)},${fr(y0)} H${fr(x0 + w + 6)}`);
+    P.texts.push({x:x0 + w + P.lf*.55, y:y0 + P.lf*.35, s:'x', cls:'v', anchor:'start'});
+  },
+  hist(spec, b, P){
+    const n = spec.classes.length, mx = Math.max(...spec.heights), bot = P.lf*2.85;
+    const w = Math.min(b.w, phone() ? 270 : 1e9), x0 = b.x + (b.w - w)/2, bw = w/n;
+    const y0 = b.y + b.h - bot, maxH = y0 - b.y - P.lf*1.45;   // room above the tallest bar for its count
+    spec.classes.forEach((c, i) => {
+      const x = x0 + i*bw, h = spec.heights[i]/mx*maxH, yt = y0 - h;
+      P.regions[c] = rectD(x, yt, bw, h);
+      P.lines.push(`M${fr(x)},${fr(y0)} V${fr(yt)} H${fr(x + bw)} V${fr(y0)}`);
+      P.texts.push({x:x + bw/2, y:y0 + P.lf*1.15, s:c});
+      // the frequency above each bar, as the course's histograms print it (practice set \shist): the work reads 7 + 5
+      P.texts.push({x:x + bw/2, y:yt - P.lf*.38, s:String(spec.heights[i])});
+    });
+    P.lines.push(`M${fr(x0 - 8)},${fr(y0)} H${fr(x0 + w + 8)}`);
+    P.texts.push({x:x0 + w/2, y:y0 + P.lf*2.55, s:spec.axis, cls:'w'});
+  }
+};
+function drawFig(f, fs){
+  const W = f.box.clientWidth, H = f.box.clientHeight; if (!W || !H) return;
+  const lf = phone() ? Math.max(11, Math.min(12.5, fs*.66)) : Math.max(11.5, fs*.56);
+  const P = {lf, regions:{}, lines:[], thin:[], texts:[]};
+  FIGK[f.spec.kind](f.spec, {x:1, y:1, w:W - 2, h:H - 2}, P);
+  const sw = phone() ? 1.2 : Math.max(1.15, fs*.052);
+  [f.ink, f.tint].forEach(s => { s.innerHTML = ''; s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('width', W); s.setAttribute('height', H); });
+  const g = sv('g', {fill:'none', stroke:'#231911', 'stroke-width':sw.toFixed(2), 'stroke-linecap':'round', 'stroke-linejoin':'round'});
+  P.lines.forEach(d => g.appendChild(sv('path', {d})));
+  P.thin.forEach(d => g.appendChild(sv('path', {d, 'stroke-width':(sw*.75).toFixed(2)})));
+  f.ink.appendChild(g);
+  P.texts.forEach(t => {
+    const e = sv('text', {x:fr(t.x), y:fr(t.y), 'text-anchor':t.anchor || 'middle', 'font-size':fr(t.size || lf)}); if (t.cls) e.setAttribute('class', t.cls);
+    // a class label "10–19": the numbers in the math face, the dash in the text face, as in the sentence
+    t.s.split(/(\u2013)/).forEach(part => { if (!part) return; const sp = sv('tspan'); if (part === '\u2013') sp.setAttribute('class', 'w0'); sp.textContent = part; e.appendChild(sp); });
+    f.ink.appendChild(e);
+  });
+  (f.spec.asked || []).forEach(n => { if (P.regions[n]) f.tint.appendChild(sv('path', {d:P.regions[n], fill:TINT, 'fill-opacity':TINT_A})); });
+}
+/* under its sentence on the phone, beside it otherwise */
+function placeFigs(S){
+  if (!S.figs) return;
+  S.figs.forEach((f, k) => {
+    if (phone()){ if (f.box.parentNode !== S.blocks[k]) S.blocks[k].insertBefore(f.box, S.work[k]); }
+    else if (f.box.parentNode !== S.grid) S.grid.appendChild(f.box);
+  });
+}
+function drawFigs(S){ if (S.figs) S.figs.forEach(f => drawFig(f, S.fs)); }
+function prepType(node){
+  const walk = n => {
+    for (const c of [...n.childNodes]){
+      if (c.nodeType === 3){ const t = c.textContent; if (!t) continue; const f = document.createDocumentFragment(); for (const ch of t){ const s = el('span', 'u'); s.textContent = ch; f.appendChild(s); } c.replaceWith(f); }
+      else if (c.nodeType === 1){
+        if (c.classList.contains('katex')){ const h = c.querySelector('.katex-html'); if (h) h.querySelectorAll('*').forEach(e => { if (!e.firstElementChild) e.classList.add('u'); }); }
+        else walk(c);
+      }
+    }
+  };
+  walk(node);
+}
+function buildPaper(i){
+  const P = PR[i], S = {i, P, segs:{}, order:[], work:[], sol:[]};
+  const p = el('article', 'paper blank'); p.dataset.i = i; S.paper = p;
+  if (P.table) p.classList.add('hasTable');
+  p.appendChild(el('div', 'tex')); p.appendChild(el('div', 'fall'));
+  const body = el('div', 'pbody'); p.appendChild(body); S.body = body;
+  const grid = el('div', 'pgrid'); body.appendChild(grid); S.grid = grid; S.blocks = [];
+  ['top', 'bottom'].forEach((side, k) => {
+    const blk = el('div', 'prob ' + side), para = el('p', 'print inked'); S.blocks.push(blk);
+    P[side].forEach((s, j) => {
+      const kd = kindOf(s), sp = el('span', kd ? 'seg mk ' + kd : 'seg');
+      prose(sp, kd ? s[kd] : s);
+      if (kd){ const id = side[0] + j; sp.dataset.id = id; sp.tabIndex = 0; sp.setAttribute('role', 'button'); S.segs[id] = {id, el:sp, kind:kd, side, para}; S.order.push(id);
+        sp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); if (cur === S) choose(id); } });
+        sp.addEventListener('focus', () => { if (cur === S && state === 'open') setHot(id); }); sp.addEventListener('blur', () => setHot(null)); }
+      para.appendChild(sp);
+    });
+    blk.appendChild(para);
+    const w = el('div', 'work'); prose(w, P.work[k]); prepType(w); blk.appendChild(w); S.work.push(w);
+    // the solution line, under the work line (content.js `sol`: the numbers put in and the answer)
+    const so = el('div', 'work sol'); prose(so, (P.sol || [])[k] || ''); prepType(so); blk.appendChild(so); S.sol.push(so);
+    grid.appendChild(blk);
+  });
+  if (P.table) grid.appendChild(buildTable(FX.tables[P.table]));
+  if (P.figure){
+    p.classList.add('hasFig');
+    S.figs = ['top', 'bottom'].map(side => {
+      const spec = P.figure[side], box = el('figure', 'fig ' + side + ' k-' + spec.kind);
+      const tint = sv('svg', {class:'tint', 'aria-hidden':'true'}), ink = sv('svg', {class:'ink inked', 'aria-hidden':'true'});
+      box.appendChild(tint); box.appendChild(ink);
+      return {box, ink, tint, spec};
+    });
+    placeFigs(S);
+  }
+  const note = el('p', 'note'); prose(note, P.note); body.appendChild(note); S.note = note;
+  S.svg = sv('svg', {class:'marks'}); p.appendChild(S.svg);
+  S.tags = el('div', 'tags'); p.appendChild(S.tags);
+  S.roller = el('div', 'roller'); p.appendChild(S.roller);
+  S.dim = el('div', 'dim'); p.appendChild(S.dim);
+  return S;
+}
+
+/* ---------- size ---------- */
+function sizes(){
+  const W = innerWidth, H = innerHeight;
+  const pw = phone() ? W - 32 : Math.min(960, W - 96);
+  root.setProperty('--pw', pw + 'px');
+  if (!phone()){
+    const st = getComputedStyle($('#stage')), top = parseFloat(st.paddingTop), bot = parseFloat(st.paddingBottom);
+    const head = $('#head').offsetHeight + parseFloat(getComputedStyle($('#head')).marginBottom);
+    const ctl = 44 + parseFloat(getComputedStyle($('#controls')).marginTop);
+    PH = Math.round(Math.max(380, Math.min(640, H - top - bot - head - ctl)));
+  }
+}
+/* phone: the v3 size first; if the sheet would not fit above the bottom row, step the type, its leading and the
+   figures down a little, as the desktop does with the type alone. Two states must fit: before the reveal (with the
+   chips) and after it (work and solution lines and the note printed, the chips gone, "same" and "Next" on one row).
+   Below 16px (2026-12-07, with the solution lines) only for a pair that does not fit at 16px. */
+const PHONE_STEPS = [[19, 2.06, 1], [18.5, 2.0, .96], [18, 1.95, .92], [17.5, 1.9, .88], [17, 1.86, .85], [16.5, 1.82, .82], [16, 1.8, .8],
+  // below 16px the leading stays near 1.6 × type + 4px: room between the lines for the small tags
+  [15.5, 1.86, .78], [15, 1.87, .76], [14.5, 1.88, .74], [14, 1.89, .72],
+  [14, 1.89, .72, 'compact']];   // last: the same type, the sheet's inner margins and the note's gap a little smaller
+const FIG_H = {normal:86, bars:110, hist:96};
+const ctlPre = {};
+function controlsPre(){
+  // the height of the controls while the chips are showing (before a reveal), measured once per layout;
+  // after a resize into a new layout while the chips are away, a measured-typical value stands in
+  const c = $('#controls'), ch = $('#chips'), m = phone() ? 'phone' : 'wide';
+  if (!ch.classList.contains('gone')) ctlPre[m] = c.offsetHeight + parseFloat(getComputedStyle(c).marginTop);
+  return ctlPre[m] || (phone() ? 145 : 70);
+}
+function fit(S){
+  const p = S.paper;
+  // the second problem's work and solution lines: only the note is below them, so while they are still empty
+  // they may take no room (on the phone, when the sheet needs it); nothing above them moves when they open
+  const held = [S.work[1], S.sol[1]], hold = on => held.forEach(w => w.classList.toggle('held', on));
+  placeFigs(S);
+  hold(false); p.classList.remove('compact');
+  if (phone()){
+    p.style.height = '';
+    const slotTop = $('#slot').getBoundingClientRect().top + scrollY;
+    // the stage's bottom padding is the bottom row's room (FXApp.partsRoom), read here on every layout
+    const pb = parseFloat(getComputedStyle($('#stage')).paddingBottom), mt = parseFloat(getComputedStyle($('#controls')).marginTop);
+    const room = innerHeight - pb - controlsPre() - slotTop;                                  // before the reveal
+    // after it: one row of controls, and the instruction under the question folded away (it gives back its room)
+    const cs = $('#cueSmall'), fold = cs.classList.contains('folded') ? 0 : cs.offsetHeight + parseFloat(getComputedStyle(cs).marginTop);
+    const doneRoom = innerHeight - pb - (Math.max($('#same').offsetHeight, 44) + mt) - (slotTop - fold);
+    const step = ([fs, lh, k, compact]) => {
+      p.classList.toggle('compact', !!compact);
+      p.style.setProperty('--fs', fs + 'px'); p.style.setProperty('--lh', lh); p.style.setProperty('--tagFs', Math.min(11, fs*.6).toFixed(1) + 'px');
+      if (S.figs) S.figs.forEach(f => f.box.style.setProperty('--figH', Math.round(FIG_H[f.spec.kind]*k) + 'px'));
+    };
+    // the revealed sheet's height: every line and the note in (the note is display:none until it is printed)
+    const doneH = () => { const had = S.note.classList.contains('on'); S.note.classList.add('on'); const h = p.offsetHeight; if (!had) S.note.classList.remove('on'); return h; };
+    let st, keep = false;
+    for (st of PHONE_STEPS){
+      step(st); hold(false);
+      if (doneH() > doneRoom) continue;
+      if (S.shown || p.offsetHeight <= room) break;
+      hold(true); if (p.offsetHeight <= room){ keep = true; break; }
+      hold(false);
+    }
+    // nothing fitted (a very short screen): the last step, with the held lines if that helps
+    hold(!S.shown && (keep || p.offsetHeight > room));
+    S.fs = st[0]; drawFigs(S); return;
+  }
+  p.style.height = PH + 'px';
+  let fs = 28;
+  for (; fs > 17; fs -= .5){ p.style.setProperty('--fs', fs + 'px'); if (S.body.scrollHeight <= S.body.clientHeight + .5) break; }
+  S.fs = fs;
+  drawFigs(S);
+}
+function localRects(node, pr){
+  const out = [];
+  for (const r of node.getClientRects()){ if (r.width < 1.5 || r.height < 2) continue; out.push({x:r.left - pr.left, y:r.top - pr.top, w:r.width, h:r.height}); }
+  out.sort((a, b) => a.y - b.y || a.x - b.x);
+  const m = [];
+  for (const r of out){
+    const l = m.find(q => Math.abs((q.y + q.h/2) - (r.y + r.h/2)) < Math.min(q.h, r.h)*.5);
+    if (l){ const x0 = Math.min(l.x, r.x), x1 = Math.max(l.x + l.w, r.x + r.w), y0 = Math.min(l.y, r.y), y1 = Math.max(l.y + l.h, r.y + r.h); Object.assign(l, {x:x0, y:y0, w:x1 - x0, h:y1 - y0}); }
+    else m.push(Object.assign({}, r));
+  }
+  return m;
+}
+function measure(S){
+  const p = S.paper, saved = p.style.transform; p.style.transform = 'none';
+  const pr = p.getBoundingClientRect();
+  S.pw = p.offsetWidth; S.ph = p.offsetHeight;
+  const fsPx = parseFloat(getComputedStyle(p.querySelector('.print')).fontSize); S.fs = fsPx;
+  // the baseline of every printed line: a zero-height probe gives the first, the line height the rest
+  for (const para of p.querySelectorAll('.print')){
+    const probe = el('span'); probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+    para.insertBefore(probe, para.firstChild);
+    const r0 = para.getBoundingClientRect();
+    para._top = r0.top - pr.top; para._bOff = probe.getBoundingClientRect().top - r0.top; para._LH = parseFloat(getComputedStyle(para).lineHeight);
+    para._right = r0.right - pr.left; para._left = r0.left - pr.left; probe.remove();
+  }
+  if (S.figs) S.figs.forEach(f => { const r = f.box.getBoundingClientRect(); f.x = r.left - pr.left; f.w = r.width; });
+  for (const id of S.order){
+    const g = S.segs[id], pa = g.para; g.rects = localRects(g.el, pr); g.colR = pa._right;
+    g.rects.forEach(r => { const k = Math.max(0, Math.round((r.y + r.h/2 - pa._top - pa._LH/2)/pa._LH)); r.base = pa._top + k*pa._LH + pa._bOff; });
+  }
+  S.inked = [...p.querySelectorAll('.inked')].map(n => { const r = n.getBoundingClientRect(); return {n, x:r.left - pr.left, w:r.width}; });
+  p.style.transform = saved;
+}
+
+/* ---------- pencil ---------- */
+function linePath(x0, x1, y, R){
+  const n = Math.max(2, Math.round((x1 - x0)/15)), tilt = (R() - .5)*1.2;
+  let d = `M${x0.toFixed(1)},${(y + (R() - .5)*.6).toFixed(1)}`;
+  for (let k = 1; k <= n; k++){ const x = x0 + (x1 - x0)*k/n, mx = x - (x1 - x0)/n/2;
+    d += ` Q${mx.toFixed(1)},${(y + (R() - .5)*1.5 + tilt*(k - .5)/n).toFixed(1)} ${x.toFixed(1)},${(y + (R() - .5)*.8 + tilt*k/n).toFixed(1)}`; }
+  return d;
+}
+function smooth(pts){
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let k = 0; k < pts.length - 1; k++){
+    const p0 = pts[Math.max(0, k - 1)], p1 = pts[k], p2 = pts[k + 1], p3 = pts[Math.min(pts.length - 1, k + 2)];
+    const c1 = [p1[0] + (p2[0] - p0[0])/6, p1[1] + (p2[1] - p0[1])/6], c2 = [p2[0] - (p3[0] - p1[0])/6, p2[1] - (p3[1] - p1[1])/6];
+    d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+function loopPath(r, R, fs){
+  // a proofreader's ring: a rounded oblong that hugs the words, drawn once round and a little past the start
+  const top = r.base - fs*.76, bot = r.base + fs*.2, cx = r.x + r.w/2, cy = (top + bot)/2;
+  const rx = r.w/2 + Math.min(8, 3.5 + r.w*.025), ry = (bot - top)/2 + fs*.14, e = 2/3.8;
+  const tilt = (R() - .5)*.05, a0 = Math.PI*(1.05 + R()*.08), sweep = Math.PI*2 + .42 + R()*.2, ph = R()*6.28;
+  const pts = [], N = 64;
+  for (let k = 0; k <= N; k++){
+    const t = k/N, a = a0 + sweep*t, ca = Math.cos(a), sa = Math.sin(a), wob = Math.sin(a*2 + ph);
+    let x = Math.sign(ca)*Math.pow(Math.abs(ca), e)*(rx + 2.6*t + 1.2*wob), y = Math.sign(sa)*Math.pow(Math.abs(sa), e)*(ry + 2.2*t + .7*wob);
+    pts.push([cx + x*Math.cos(tilt) - y*Math.sin(tilt), cy + x*Math.sin(tilt) + y*Math.cos(tilt)]);
+  }
+  return smooth(pts);
+}
+function drawMarks(S){
+  const svg = S.svg; svg.innerHTML = '';
+  svg.setAttribute('width', S.pw); svg.setAttribute('height', S.ph); svg.setAttribute('viewBox', `0 0 ${S.pw} ${S.ph}`);
+  const R = rng('ul' + S.i);
+  for (const id of S.order){
+    const g = S.segs[id]; g.paths = [];
+    g.rects.forEach(r => {
+      const y = r.base + S.fs*.15;
+      const p = sv('path', {class:'ul', d:linePath(r.x - 1.5, r.x + r.w + 1.5, y, R), pathLength:100});
+      p.style.strokeDashoffset = quick() ? 0 : 100;
+      svg.appendChild(p); g.paths.push(p);
+    });
+  }
+}
+function makeTags(S){
+  S.tags.innerHTML = ''; S.tagEls = [];
+  const probe = el('span', 'tag n on', L_NUM); probe.style.visibility = 'hidden'; S.tags.appendChild(probe);
+  const wN = probe.offsetWidth, th = probe.offsetHeight, tfs = parseFloat(getComputedStyle(probe).fontSize);
+  probe.textContent = L_NONE; const wX = probe.offsetWidth; probe.remove();
+  const TW = k => k === 'n' ? wN : wX, GAP = phone() ? 8 : 12;
+  const lines = {};
+  for (const id of S.order){ const g = S.segs[id]; if (g.kind === 'd' || !g.rects[0]) continue; const r = g.rects[0], key = Math.round(r.base);
+    (lines[key] = lines[key] || {items:[], base:r.base, colL:g.para._left, colR:g.colR}).items.push({g, r}); }
+  for (const key in lines){
+    const L = lines[key], items = L.items.sort((a, b) => a.r.x - b.r.x);
+    // one tag per kind on each printed line, over the first words of that kind (the underline style carries
+    // the rest); packed so that no two tags touch and none runs past the column
+    const group = () => {
+      const out = [];
+      for (const it of items){
+        const k = it.g.kind, into = out.find(o => o.kind === k);
+        if (into){ into.ids.push(it.g.id); continue; }
+        out.push({kind:k, want:it.r.x, tw:TW(k), ids:[it.g.id]});
+      }
+      return out;
+    };
+    const pack = gs => {
+      let prev = -1e9; gs.forEach(gp => { gp.left = Math.max(gp.want, prev); prev = gp.left + gp.tw + GAP; });
+      let lim = L.colR; for (let k = gs.length - 1; k >= 0; k--){ gs[k].left = Math.min(gs[k].left, lim - gs[k].tw); lim = gs[k].left - GAP; }
+      return gs[0].left >= L.colL - .5;
+    };
+    const groups = group(); groups.sort((a, b) => a.want - b.want);
+    // two tags side by side wider than the column (the longer tag words of 2026-12-07 on a phone line): the
+    // tags of that line are set a little smaller, so they still fit in the column, apart
+    let s = 1;
+    if (!pack(groups)){
+      const need = groups.reduce((a, gp) => a + gp.tw, 0) + GAP*(groups.length - 1);
+      s = Math.max(.7, (L.colR - L.colL)/need);
+      groups.forEach(gp => gp.tw *= s); pack(groups);
+    }
+    groups.forEach(gp => gp.top = L.base - S.fs*.76 - (phone() ? 2 : 3) - th*s);
+    groups.forEach(gp => {
+      const t = el('span', 'tag ' + gp.kind, gp.kind === 'n' ? L_NUM : L_NONE);
+      if (s < 1) t.style.fontSize = (tfs*s).toFixed(2) + 'px';
+      t.style.left = gp.left.toFixed(1) + 'px'; t.style.top = gp.top.toFixed(1) + 'px';
+      S.tags.appendChild(t); S.tagEls.push({t, x:gp.left, top:gp.top, ids:gp.ids});
+    });
+  }
+}
+
+/* ---------- the press ---------- */
+const BAND = 300, CONTACT = BAND*.55;
+async function sweep(S, dur, passes){
+  if (quick()){ passes.forEach(o => o.fn()); return; }
+  const a = -BAND, b = S.pw + 40;
+  passes.forEach(o => { const t = Math.max(0, Math.min(1, (o.x - a - CONTACT)/(b - a))); setTimeout(o.fn, t*dur); });
+  await play(S.roller, [{transform:`translateX(${a}px)`, opacity:0}, {opacity:1, offset:.1}, {opacity:1, offset:.9}, {transform:`translateX(${b}px)`, opacity:0}], {duration:dur, easing:'linear'});
+}
+async function printIn(S){
+  const p = S.paper;
+  if (quick()){ p.classList.remove('blank'); return; }
+  const a = -BAND, b = S.pw + 40, dur = 1250;
+  const clips = S.inked.map(o => o.n.animate([
+    {clipPath:`inset(-40% ${(o.w - (a + CONTACT - o.x)).toFixed(1)}px -40% -12px)`},
+    {clipPath:`inset(-40% ${(o.w - (b + CONTACT - o.x)).toFixed(1)}px -40% -12px)`}], {duration:dur, easing:'linear', fill:'forwards'}));
+  p.classList.remove('blank');
+  await sweep(S, dur, []);
+  clips.forEach(c => c.cancel());
+}
+async function underlinesIn(S){
+  const ps = S.order.flatMap(id => S.segs[id].paths);
+  if (quick()){ ps.forEach(p => p.style.strokeDashoffset = 0); return; }
+  await Promise.all(ps.map((p, k) => wait(k*75).then(() => play(p, [{strokeDashoffset:100}, {strokeDashoffset:0}], {duration:430, easing:'cubic-bezier(.4,0,.2,1)'}))));
+}
+async function typeIn(w){
+  if (quick()){ w.classList.add('typed'); return; }
+  const us = [...w.querySelectorAll('.u')];
+  const LH = parseFloat(getComputedStyle(w).lineHeight) || 24;
+  const items = us.map(u => { const k = u.closest('.katex'), ref = (k || u).getBoundingClientRect(), r = u.getBoundingClientRect();
+    return {u, cy:ref.top + ref.height/2, x:r.left, vis:!!(u.textContent && u.textContent.trim()) || u.classList.contains('frac-line'), k:!!k}; });
+  const y0 = Math.min(...items.map(t => t.cy));
+  items.forEach(t => t.line = Math.round((t.cy - y0)/LH));
+  items.sort((a, b) => a.line - b.line || a.x - b.x);
+  for (const t of items){ t.u.classList.add('on'); if (t.vis) await wait(t.k ? 38 : (t.u.textContent === ' ' ? 16 : 27)); }
+  w.classList.add('typed');
+}
+
+/* ---------- arrive, choose, reveal, file ---------- */
+function setCount(i){
+  const c = $('#count'), txt = (i + 1) + ' / ' + PR.length;
+  if (quick() || !c.textContent){ c.textContent = txt; return; }
+  c.classList.add('swap'); setTimeout(() => { c.textContent = txt; c.classList.remove('swap'); }, 380);
+}
+async function arrive(i){
+  state = 'arriving'; document.body.classList.add('locked');
+  const S = buildPaper(i); papers[i] = S; cur = S;
+  const slot = $('#slot'); slot.appendChild(S.paper);
+  void S.paper.offsetHeight;
+  try { await document.fonts.ready; } catch(_){}
+  fit(S);
+  // the first sheet sets the slot's height at once: gliding from the CSS 560px would carry the controls
+  // under the bottom row for a moment (on the phone, past the bottom edge)
+  const first = !slot.style.height;
+  if (first) slot.style.transition = 'none';
+  slot.style.height = S.paper.offsetHeight + 'px';
+  if (first){ void slot.offsetHeight; slot.style.transition = ''; }
+  slotWatch.disconnect(); slotWatch.observe(S.paper);
+  S.paper.style.transform = REST;
+  measure(S); drawMarks(S); makeTags(S);
+  setCount(i); bottomRow.set(pendingGo != null ? pendingGo : i);   // a press kept for later keeps its ring
+  if (!quick()){
+    const sr = slot.getBoundingClientRect(), fx = -(sr.left + S.pw + 140);
+    const from = `translate(${fx}px, 46px) rotate(-3.6deg) scale(1)`;
+    S.paper.style.transform = from;
+    await play(S.paper, [{transform:from}, {transform:'translate(9px, 2px) rotate(0.12deg) scale(1)', offset:.8}, {transform:REST}], {duration:1100, easing:'cubic-bezier(.3,0,.15,1)'});
+  }
+  await printIn(S);
+  // the type may have settled a little while the sheet travelled (late fonts): draw the pencil where it is now
+  measure(S); drawMarks(S); makeTags(S);
+  await underlinesIn(S);
+  state = 'open'; document.body.classList.remove('locked');
+  runPending();
+}
+function hitSeg(x, y){
+  if (!cur) return null;
+  let best = null, bd = phone() ? 16 : 12;
+  for (const id of cur.order){
+    for (const r of cur.segs[id].el.getClientRects()){
+      if (r.width < 1) continue;
+      const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top + 2 - y, 0, y - r.bottom + 2), dd = Math.hypot(dx, dy);
+      if (dd < bd){ bd = dd; best = id; }
+    }
+  }
+  return best;
+}
+let hot = null;
+function setHot(id){
+  if (hot === id) return;
+  if (hot && cur && cur.segs[hot]) cur.segs[hot].paths.forEach(p => p.classList.remove('hot'));
+  hot = id; $('#slot').style.cursor = id ? 'pointer' : '';
+  if (id) cur.segs[id].paths.forEach(p => p.classList.add('hot'));
+}
+async function drawCircle(S, id, now){
+  const g = S.segs[id], R = rng('c' + S.i + id);
+  const paths = g.rects.map(r => { const p = sv('path', {class:'circ', d:loopPath(r, R, S.fs), pathLength:100}); p.style.strokeDashoffset = quick() ? 0 : 100; S.svg.appendChild(p); return p; });
+  S.circle = {paths, x:g.rects[0].x};
+  (S.tagEls || []).forEach(o => { if (o.ids.includes(id)) o.t.style.top = (o.top - S.fs*.2 - 3).toFixed(1) + 'px'; });
+  if (now){ paths.forEach(p => p.style.strokeDashoffset = 0); return; }
+  for (const p of paths) await play(p, [{strokeDashoffset:100}, {strokeDashoffset:0}], {duration:620, easing:'cubic-bezier(.45,.05,.3,1)'});
+}
+/* has the type moved since the pencil was drawn? */
+function drifted(S){
+  const p = S.paper, saved = p.style.transform; p.style.transform = 'none';
+  const pr = p.getBoundingClientRect(); let moved = false;
+  for (const id of S.order){ const a = S.segs[id].rects[0], b = S.segs[id].el.getClientRects()[0];
+    if (a && b && (Math.abs(b.left - pr.left - a.x) > 1.5 || Math.abs(b.top - pr.top - a.y) > 1.5)){ moved = true; break; } }
+  p.style.transform = saved; return moved;
+}
+/* redraw a sheet's pencil and tags at its current layout, in the state it has reached */
+function remark(S, revealed){
+  measure(S);
+  const was = instant; instant = true;
+  const r = rec[S.i], cid = r && r.choice && r.choice !== 'same' ? r.choice : null;
+  drawMarks(S); makeTags(S); S.circle = null;
+  if (cid) drawCircle(S, cid, true);
+  if (revealed){ S.order.forEach(id => restyleSeg(S.segs[id])); S.tagEls.forEach(o => o.t.classList.add('on')); if (r) judgeCircle(S, r); }
+  instant = was;
+}
+async function choose(choice){
+  if (state !== 'open') return;
+  state = 'revealing'; setHot(null); document.body.classList.add('locked');
+  const S = cur, P = S.P;
+  if (drifted(S)) remark(S, false);
+  if (choice && typeof choice === 'object' && 'self' in choice){
+    rec[S.i] = {kind:'self', phrase:choice.self, choice:null};
+    $$('.chip').forEach((c, k) => c.classList.toggle('chosen', k === choice.self));
+  } else if (choice === 'same'){
+    rec[S.i] = {kind:P.same ? 'right' : 'wrong', choice:'same'};
+    const b = $('#same'); if (!quick()) b.animate([{transform:'none'}, {transform:'translateY(2px)'}, {transform:'none'}], {duration:300});
+  } else {
+    const g = S.segs[choice]; if (!g){ state = 'open'; document.body.classList.remove('locked'); runPending(); return; }
+    rec[S.i] = {kind:g.kind === 'd' ? 'right' : (g.kind === 'n' ? 'near' : 'wrong'), choice};
+  }
+  // the student has committed: right (a deciding word, or "same way" on a pair worked the same way), near (words
+  // that only change the numbers), wrong (words that change nothing, or "same way" on a pair that differs), self (a chip)
+  const r = rec[S.i];
+  FXApp.record('proof', P.id, P.p, r.kind, r.kind === 'self' ? r.phrase : undefined);
+  if (r.choice && r.choice !== 'same') await drawCircle(S, r.choice);
+  await pause(260);
+  await reveal(S);
+}
+function restyleSeg(g){
+  if (g.kind === 'd') g.el.classList.add('inked2');
+  g.paths.forEach(p => { p.removeAttribute('pathLength'); p.style.strokeDashoffset = ''; p.setAttribute('class', 'ul ' + g.kind); });
+}
+function judgeCircle(S, r){
+  if (!S.circle) return;
+  S.circle.paths.forEach(p => { p.removeAttribute('pathLength'); p.style.strokeDashoffset = ''; p.setAttribute('class', 'circ ' + r.kind); });
+}
+function judgeSame(S, r){
+  const b = $('#same'); b.classList.remove('j-right', 'j-wrong', 'j-answer');
+  if (r.choice === 'same') b.classList.add(r.kind === 'right' ? 'j-right' : 'j-wrong');
+  else if (S.P.same) b.classList.add('j-answer');
+}
+async function reveal(S){
+  const r = rec[S.i], passes = [];
+  S.shown = true;   // revealed: on the pile it keeps its marks (a skipped sheet is filed unrevealed)
+  for (const id of S.order){ const g = S.segs[id]; passes.push({x:g.rects[0] ? g.rects[0].x : 0, fn:() => restyleSeg(g)}); }
+  S.tagEls.forEach(o => passes.push({x:o.x, fn:() => o.t.classList.add('on')}));
+  if (S.circle) passes.push({x:S.circle.x, fn:() => judgeCircle(S, r)});
+  tintIn(S, 1350);
+  await sweep(S, 1350, passes);
+  judgeSame(S, r);
+  // the self-report chips step aside
+  const chips = $('#chips'); chips.classList.add('away');
+  await pause(520);
+  chips.classList.add('gone');
+  // the room the chips leave takes the held lines (phone, tall pair); on the phone the instruction folds away
+  [S.work[1], S.sol[1]].forEach(w => w.classList.remove('held'));
+  if (phone()){ const cs = $('#cueSmall'); if (quick()) cs.style.transition = 'none'; cs.classList.add('folded'); if (quick()){ void cs.offsetHeight; cs.style.transition = ''; } }
+  // each problem: its work line, then its solution line under it, in the same hand (2026-12-07)
+  await typeIn(S.work[0]); await pause(120); await typeIn(S.sol[0]); await pause(200);
+  await typeIn(S.work[1]); await pause(120); await typeIn(S.sol[1]); await pause(220);
+  S.note.classList.add('on');
+  await pause(420);
+  state = 'done';
+  const n = $('#next'); n.textContent = L_NEXT; n.classList.add('on');
+  // phone: a long pair can end below the fold once its note is printed; bring "Next" into view, above the bottom row
+  if (phone()){
+    const slot = $('#slot'), grow = (parseFloat(slot.style.height) || 0) - slot.getBoundingClientRect().height;
+    const over = n.getBoundingClientRect().bottom + grow + Math.max(14, FXApp.partsRoom()) - innerHeight;
+    if (over > 0) scrollBy({top:over, behavior:quick() ? 'auto' : 'smooth'});
+  }
+  runPending();
+}
+/* the second ink: the asked part of each figure is printed as the roller passes over it */
+function tintIn(S, dur){
+  if (!S.figs) return;
+  const a = -BAND, b = S.pw + 40;
+  S.figs.forEach(f => {
+    f.tint.classList.add('on');
+    if (quick()) return;
+    f.tint.animate([{clipPath:`inset(-10% ${(f.w - (a + CONTACT - f.x)).toFixed(1)}px -10% -6px)`},
+                    {clipPath:`inset(-10% ${(f.w - (b + CONTACT - f.x)).toFixed(1)}px -10% -6px)`}], {duration:dur, easing:'linear'});
+  });
+}
+function resetControls(){
+  $('#same').classList.remove('j-right', 'j-wrong', 'j-answer');
+  $('#next').classList.remove('on');
+  const chips = $('#chips'); $$('.chip').forEach(c => c.classList.remove('chosen'));
+  chips.classList.remove('gone');
+  // the instruction comes back at once in height (the next sheet is fitted to it), fading in as when the page opens
+  const cs = $('#cueSmall');
+  if (cs.classList.contains('folded')){ cs.style.transition = 'opacity .8s ease, filter .8s ease'; cs.classList.remove('folded'); void cs.offsetHeight; cs.style.transition = ''; }
+  if (quick()) chips.classList.remove('away'); else requestAnimationFrame(() => requestAnimationFrame(() => chips.classList.remove('away')));
+}
+const poseT = q => `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) rotate(${q.r.toFixed(2)}deg) scale(${q.s.toFixed(3)})`;
+function pilePose(k, S){
+  const W = innerWidth, H = innerHeight, R = rng('pile' + S.i), s = .5;
+  if (phone()) return {x:W + 30, y:H*.25, r:5, s};
+  const vis = Math.max(34, Math.min(150, (W - S.pw)/2 - 70));
+  return {x:W - vis + (R() - .5)*12, y:H/2 - S.ph*s/2 - 20 + (R() - .5)*36 + k*1.5, r:4 + R()*6, s};
+}
+async function toPile(S){
+  const p = S.paper, r = $('#slot').getBoundingClientRect();
+  const k = pile.push(S) - 1;
+  $('#pile').appendChild(p);
+  const from = `translate(${r.left.toFixed(1)}px, ${r.top.toFixed(1)}px) rotate(-0.28deg) scale(1)`;
+  p.style.transform = from; p.classList.add('filed');
+  const q = S.pose = pilePose(k, S);
+  await play(p, [{transform:from}, {transform:`translate(${(r.left + 26).toFixed(1)}px, ${(r.top - 14).toFixed(1)}px) rotate(0.7deg) scale(1.012)`, offset:.16}, {transform:poseT(q)}], {duration:1150, easing:'cubic-bezier(.5,0,.2,1)'});
+}
+/* the pile, re-laid in its order (each sheet a little lower than the one under it) */
+function restack(){ pile.forEach((P, k) => { P.pose = pilePose(k, P); P.paper.style.transform = poseT(P.pose); }); }
+/* sheet i is wanted again: if it lies on the pile, it slides off past the right edge and is gone (it comes in
+   fresh from the left, so the pile never holds it twice); whatever was chosen on it before is cleared here.
+   What FXApp recorded stays until the student answers it again. */
+function liftOff(i){
+  delete rec[i];
+  const S = papers[i], k = S ? pile.indexOf(S) : -1;
+  if (k < 0) return;
+  pile.splice(k, 1); restack();
+  const p = S.paper, q = S.pose, away = Object.assign({}, q, {x:innerWidth + 40});
+  play(p, [{transform:poseT(q), opacity:1}, {transform:poseT(away), opacity:0}], {duration:700}).then(() => p.remove());
+}
+/* the open sheet goes to the pile as "Next" sends it, and sheet i comes in fresh */
+async function moveTo(i){
+  const S = cur;
+  state = 'leaving'; document.body.classList.add('locked'); setHot(null);
+  $('#next').classList.remove('on');
+  liftOff(i);
+  if (S && S.paper.parentNode === $('#slot')) toPile(S);
+  resetControls();
+  if (phone() && scrollY > 0) scrollTo({top:0, behavior:quick() ? 'auto' : 'smooth'});
+  await pause(260);
+  await arrive(i);
+}
+async function next(){
+  if (state !== 'done') return;
+  const S = cur, last = S.i === PR.length - 1;
+  // after the last pair the same click leads on to the next station; the sheet stays where it is, revealed
+  // (also when earlier pairs were skipped with the bottom row)
+  if (last){ state = 'finished'; document.body.classList.add('locked'); FXApp.finish('proof'); return; }
+  await moveTo(S.i + 1);
+}
+/* a press on the bottom row. Taken at once while a sheet waits for an answer ('open') or after its reveal ('done').
+   While a sheet is arriving, being revealed or leaving, the press is kept (the latest one wins), its square is ringed
+   at once, and the move happens as soon as that animation ends (2026-12-07: ignoring presses for 3-5 s read as a
+   row that does not work). Ignored once the station is finished. A sheet left unanswered records nothing. */
+let pendingGo = null;
+function onGo(i){
+  if (state === 'finished' || !PR[i]) return;
+  if (state !== 'open' && state !== 'done'){ pendingGo = i; bottomRow.set(i); return; }
+  if (!cur || i === cur.i) return;
+  moveTo(i);
+}
+function runPending(){
+  if (pendingGo == null) return;
+  const i = pendingGo; pendingGo = null;
+  if (!cur || i === cur.i){ bottomRow.set(cur ? cur.i : i); return; }
+  moveTo(i);
+}
+
+/* =============================== wiring =============================== */
+$('#top').appendChild(FXApp.strip('proof'));
+// the bottom row: one square per pair, in the station's order (mounted before the first layout reads its room)
+const bottomRow = FXApp.parts('proof', PR.map(P => ({id:P.id, p:P.p})), onGo);
+$('#same').textContent = FX.proofSame;
+FX.selfReport.forEach((t, k) => { const c = el('button', 'chip glass'); c.type = 'button'; c.textContent = t; c.addEventListener('click', () => choose({self:k})); $('#chips').appendChild(c); });
+$('#same').addEventListener('click', () => choose('same'));
+$('#next').addEventListener('click', next);
+(function(){
+  const slot = $('#slot'); let down = null;
+  slot.addEventListener('pointerdown', e => { down = state === 'open' ? {x:e.clientX, y:e.clientY, id:e.pointerId} : null; });
+  slot.addEventListener('pointerup', e => {
+    if (!down || state !== 'open' || e.pointerId !== down.id){ down = null; return; }
+    const m = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (m > 12) return;
+    const id = hitSeg(e.clientX, e.clientY); if (id) choose(id);
+  });
+  slot.addEventListener('pointercancel', () => { down = null; });
+  slot.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || state !== 'open') return; setHot(hitSeg(e.clientX, e.clientY)); });
+  slot.addEventListener('pointerleave', () => setHot(null));
+})();
+
+function typeCue(now){
+  const c = $('#cue'), T = FX.proofCue, small = $('#cueSmall'); small.textContent = FX.proofCueSmall;
+  if (now || quick() || STILL){ c.textContent = T; small.classList.add('on'); return; }
+  c.textContent = ''; const span = el('span'), caret = el('span', 'caret'); c.appendChild(span); c.appendChild(caret);
+  let i = 0;
+  const step = () => { span.textContent = T.slice(0, ++i); if (i < T.length) setTimeout(step, 36 + (T[i - 1] === ' ' ? 34 : 0)); else setTimeout(() => { caret.remove(); small.classList.add('on'); }, 600); };
+  setTimeout(step, 500);
+}
+
+/* ---------- relayout on resize: rebuild the open sheet's marks at the new size ---------- */
+let rz;
+addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => {
+  renderBed(); sizes();
+  if (!cur || state === 'arriving' || state === 'leaving') return;
+  const S = cur; fit(S); $('#slot').style.height = S.paper.offsetHeight + 'px';
+  remark(S, state === 'done' || state === 'revealing' || state === 'finished');
+  pile.forEach(P => remark(P, !!P.shown)); restack();
+}, 160); });
+
+/* =============================== hooks =============================== */
+async function goTo(i){
+  // check hook: a fresh sheet i at once, from any state; the open sheet is filed (with a local filler record if
+  // it had none; nothing reaches FXApp), and sheet i comes off the pile if it lies there. The student's own
+  // jump is onGo (the bottom row), which takes the same path with motion.
+  const was = instant; instant = true;
+  if (cur && cur.paper.parentNode === $('#slot') && !rec[cur.i]) rec[cur.i] = {kind:'self', phrase:0, choice:null, filler:true};
+  await moveTo(i);
+  instant = was;
+}
+async function runAll(plan){
+  // plan: array of choices (seg id, 'same' or {self:k}) for sheets 0..n-1, done instantly
+  const was = instant; instant = true;
+  for (let i = 0; i < plan.length; i++){
+    if (!cur || cur.i !== i){ resetControls(); await arrive(i); }
+    await choose(plan[i]);
+    if (i < plan.length - 1 || plan.length === PR.length){ await next(); }
+  }
+  instant = was;
+}
+async function applyState(st){
+  const m = /^item(\d+)$/.exec(st), rv = /^reveal(\d+)$/.exec(st);
+  instant = true;
+  if (m){ await arrive(Math.max(0, Math.min(PR.length - 1, +m[1] - 1))); }
+  else if (rv){
+    // pair N (1-based, in the station's order) read right: its first deciding words, or "same way"
+    const i = Math.max(0, Math.min(PR.length - 1, +rv[1] - 1)); await arrive(i);
+    const d = cur.order.find(id => cur.segs[id].kind === 'd'); await choose(PR[i].same ? 'same' : d);
+  }
+  else if (st === 'table'){ await arrive(3); }
+  else if (st === 'right'){ await arrive(1); await choose('t3'); }
+  else if (st === 'near'){ await arrive(1); await choose('b1'); }
+  else if (st === 'wrong'){ await arrive(7); await choose('t3'); }
+  else if (st === 'same'){ await arrive(0); await choose('same'); }
+  else if (st === 'samewrong'){ await arrive(8); await choose('same'); }
+  else if (st === 'self'){ await arrive(3); await choose({self:1}); }
+  else if (st === 'xsame'){ await arrive(0); await choose('t0'); }
+  else if (st === 'finish'){
+    // the last pair revealed, then the card that leads to the next station
+    await arrive(PR.length - 1); await choose('t1'); await next();
+  }
+  else await arrive(0);
+  instant = false;
+}
+window.__proof = {
+  get state(){ return state; }, get item(){ return cur ? cur.i : null; }, get rec(){ return JSON.parse(JSON.stringify(rec)); },
+  get pile(){ return pile.map(P => ({i:P.i, shown:!!P.shown, inDom:P.paper.parentNode === $('#pile')})); },
+  segs: () => cur ? cur.order.map(id => ({id, kind:cur.segs[id].kind})) : [],
+  segRect: (id, first) => cur && cur.segs[id] ? (first ? cur.segs[id].el.getClientRects()[0] : cur.segs[id].el.getBoundingClientRect()).toJSON() : null,
+  sameRect: () => $('#same').getBoundingClientRect().toJSON(),
+  chipRect: k => $$('.chip')[k].getBoundingClientRect().toJSON(),
+  nextRect: () => $('#next').getBoundingClientRect().toJSON(),
+  sheetRect: i => papers[i] ? papers[i].paper.getBoundingClientRect().toJSON() : null,
+  go: goTo, choose, self: k => choose({self:k}), next, runAll, applyState,
+  setInstant: v => { instant = !!v; }
+};
+
+/* =============================== start =============================== */
+async function boot(){
+  try { await document.fonts.ready; } catch(_){}
+  try { await Promise.all(['400 28px Newsreader', '300 28px Newsreader', '300 34px Newsreader', 'italic 300 16px Newsreader', 'italic 400 16px Newsreader', '400 15px Geist', '500 15px Geist', '400 12px "Geist Mono"', '500 12px "Geist Mono"', '1em KaTeX_Main', 'italic 1em KaTeX_Math', '1em KaTeX_Size1', '1em KaTeX_AMS'].map(f => document.fonts.load(f))); } catch(_){}
+  const tile = await paperTile();
+  root.setProperty('--tile', `url(${tile})`); root.setProperty('--tileSize', (512/Math.min(2, devicePixelRatio || 1)) + 'px');
+  renderBed(); startDust();
+  const st = Q.get('state') || 'start';
+  typeCue(st !== 'start');
+  sizes();
+  if (st === 'start') await arrive(0);
+  else await applyState(st);
+  document.body.dataset.ready = '1';
+}
+boot();
+})();
+</script>
+</body>
+</html>
